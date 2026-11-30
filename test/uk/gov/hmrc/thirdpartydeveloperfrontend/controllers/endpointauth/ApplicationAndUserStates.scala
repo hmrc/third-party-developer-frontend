@@ -66,7 +66,7 @@ trait HasApplication extends HasAppDeploymentEnvironment with HasUserWithRole wi
     standardApp
       .modify(_.copy(
         id = applicationId,
-        token = standardApp.details.token.copy(lastAccessTokenUsage = None),
+        token = standardApp.details.token,
         name = applicationName,
         createdOn = instant,
         lastAccess = None,

@@ -52,7 +52,6 @@ class AddApplicationSuccessSpec
       with ApplicationActionServiceMock
       with EmailPreferencesServiceMock
       with CombinedApiTestDataHelper {
-    val accessTokenSwitchView: AccessTokenSwitchView                                         = app.injector.instanceOf[AccessTokenSwitchView]
     val usingPrivilegedApplicationCredentialsView: UsingPrivilegedApplicationCredentialsView = app.injector.instanceOf[UsingPrivilegedApplicationCredentialsView]
     val addApplicationStartSubordinateView: AddApplicationStartSubordinateView               = app.injector.instanceOf[AddApplicationStartSubordinateView]
     val addApplicationSubordinateSuccessView: AddApplicationSubordinateSuccessView           = app.injector.instanceOf[AddApplicationSubordinateSuccessView]
@@ -72,7 +71,6 @@ class AddApplicationSuccessSpec
       upliftLogicMock,
       mcc,
       cookieSigner,
-      accessTokenSwitchView,
       usingPrivilegedApplicationCredentialsView,
       addApplicationStartSubordinateView,
       addApplicationSubordinateSuccessView,
