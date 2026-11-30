@@ -58,7 +58,6 @@ class AddApplication @Inject() (
     upliftLogic: UpliftLogic,
     mcc: MessagesControllerComponents,
     val cookieSigner: CookieSigner,
-    accessTokenSwitchView: AccessTokenSwitchView,
     usingPrivilegedApplicationCredentialsView: UsingPrivilegedApplicationCredentialsView,
     addApplicationStartSubordinateView: AddApplicationStartSubordinateView,
     addApplicationSubordinateSuccessView: AddApplicationSubordinateSuccessView,
@@ -69,10 +68,6 @@ class AddApplication @Inject() (
     val appConfig: ApplicationConfig,
     val environmentNameService: EnvironmentNameService
   ) extends ApplicationController(mcc) {
-
-  def accessTokenSwitchPage(): Action[AnyContent] = loggedInAction { implicit request =>
-    successful(Ok(accessTokenSwitchView()))
-  }
 
   def usingPrivilegedApplicationCredentialsPage(): Action[AnyContent] = loggedInAction { implicit request =>
     successful(Ok(usingPrivilegedApplicationCredentialsView()))
