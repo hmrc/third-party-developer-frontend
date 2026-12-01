@@ -41,7 +41,6 @@ GET         /reset-password/error                                               
 GET         /applications                                                                                uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.ManageApplications.manageApps()
 
 GET         /applications/using-privileged-application-credentials                                       uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.addapplication.AddApplication.usingPrivilegedApplicationCredentialsPage()
-GET         /applications/access-token                                                                   uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.addapplication.AddApplication.accessTokenSwitchPage()
 
 GET         /applications/add/sandbox                                                                    uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.addapplication.AddApplication.addApplicationSubordinate(organisationId: Option[OrganisationId])
 GET         /applications/add/production                                                                 uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.addapplication.AddApplication.addApplicationPrincipal()
@@ -136,7 +135,6 @@ POST        /applications/:id/change-private-subscription                       
 GET         /applications/:id/credentials                                                                uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.Credentials.credentials(id: SimpleApplicationId)
 GET         /applications/:id/client-id                                                                  uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.Credentials.clientId(id: SimpleApplicationId)
 GET         /applications/:id/client-secrets                                                             uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.Credentials.clientSecrets(id: SimpleApplicationId)
-GET         /applications/:id/server-token                                                               uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.Credentials.serverToken(id: SimpleApplicationId)
 GET         /applications/:id/client-secret/:clientSecretId/delete                                       uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.Credentials.deleteClientSecret(id: SimpleApplicationId, clientSecretId: uk.gov.hmrc.apiplatform.modules.applications.core.domain.models.ClientSecret.Id)
 POST        /applications/:id/client-secret/:clientSecretId/delete                                       uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.Credentials.deleteClientSecretAction(id: SimpleApplicationId, clientSecretId: uk.gov.hmrc.apiplatform.modules.applications.core.domain.models.ClientSecret.Id)
 POST        /applications/:id/client-secret-new                                                          uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.Credentials.addClientSecret(id: SimpleApplicationId)
