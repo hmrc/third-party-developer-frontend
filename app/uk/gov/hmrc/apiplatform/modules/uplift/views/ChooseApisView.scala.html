@@ -1,0 +1,153 @@
+@*
+ * Copyright 2023 HM Revenue & Customs
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *@
+
+@import uk.gov.hmrc.apiplatform.modules.uplift.controllers.DummySubscriptionsForm
+@import uk.gov.hmrc.apiplatform.modules.tpd.session.domain.models.UserSession
+@import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.views.BackButtonWithJavaScript
+@import views.helper.IdFormatter
+@import include.*
+@import uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.APISubscriptions
+@import uk.gov.hmrc.apiplatform.modules.applications.core.domain.models.*
+@import uk.gov.hmrc.apiplatform.modules.apis.domain.models.*
+
+@this(devMain: DevMainWithFormErrors)
+@(
+    applicationId: ApplicationId,
+    role: Collaborator.Role,
+    subscriptionLabels: Set[String],
+    subscriptions: List[APISubscriptions],
+    errorForm: Form[DummySubscriptionsForm]
+)(
+    implicit request: play.api.mvc.Request[Any],
+    loggedIn: UserSession,
+    messages: Messages,
+    applicationConfig: ApplicationConfig
+)
+
+@pageHeading = @{ "Turn off API subscriptions you don’t need" }
+@displayableSectionId(apiSub: APISubscriptions) = @{subscriptions.indexOf(apiSub)+1}
+
+@devMain(
+  form = errorForm,
+  title = pageHeading,
+  userFullName = loggedIn.loggedInName,
+  back = BackButtonWithJavaScript,
+  developerSession = Some(loggedIn)
+) {
+  @subscriptions match {
+    case Nil => {
+      <h1 class="govuk-heading-l">@pageHeading</h1>
+
+      <div class="govuk-inset-text">We can’t load your API subscriptions at the moment. 
+      </div>
+    }
+    case _ => {
+      <h1 class="govuk-heading-l">@pageHeading</h1>
+      <p class="govuk-body">Your software will subscribe to APIs which access secure data and require authentication, these are:</p>
+      <ul class="govuk-list govuk-list--bullet">
+        @for(label <- subscriptionLabels) {
+        <li>@label</li>
+        }
+      </ul>
+      <p class="govuk-body">
+          Only subscribe to APIs your software will use.
+      </p>
+
+
+      @helper.form(action = uk.gov.hmrc.apiplatform.modules.uplift.controllers.routes.UpliftJourneyController.turnOffApisMasterAction(applicationId), Symbol("class") -> "form") {
+        @helper.CSRF.formField
+        <div class="form-group @if(errorForm.errors("apiSubscriptions").nonEmpty){form-group-error}">
+          <h1 class="govuk-heading-l">@pageHeading</h1>
+
+          @fieldError(errorForm.errors, "apiSubscriptions", true)
+          
+          <div class="govuk-accordion" data-module="govuk-accordion" id="accordion-default">
+            @subscriptions.map { case apiSubscription =>
+              <div class="govuk-accordion__section" id="@apiSubscription.apiServiceName-accordion-heading">
+                <div class="govuk-accordion__section-header">
+                  <h2 class="govuk-accordion__section-heading">
+                    <span class="govuk-accordion__section-button" id="accordion-default-heading-@displayableSectionId(apiSubscription)">
+                      @apiSubscription.apiHumanReadableAppName
+                    </span>
+                  </h2>
+                  <div class="govuk-accordion__section-summary" id="accordion-default-with-summary-sections-summary-@displayableSectionId(apiSubscription)">
+                  </div>
+                </div>
+                <div id="accordion-default-content-@displayableSectionId(apiSubscription)" class="govuk-accordion__section-content" role="region" aria-labelledby="accordion-default-heading-@displayableSectionId(apiSubscription)">
+                  @apiSubscription.subscriptions.map { case api =>
+                    @defining(s"${apiSubscription.apiHumanReadableAppName} ${api.apiVersion.versionNbr} (${api.apiVersion.status})") { apiVersionFullName =>
+                      <div class="govuk-grid-row">
+                        <div class="govuk-grid-column-one-half">
+                          <div class="govuk-form-group govuk-!-margin-bottom-0">
+                            <p class='govuk-body govuk-!-padding-top-2'>
+                              <a href="@applicationConfig.apiDocumentationFrontendUrl/api-documentation/docs/api/service/@api.serviceName/@api.apiVersion.versionNbr" aria-label="@apiVersionFullName. You are @if(!api.subscribed) {not} subscribed" data-api-link>
+                                @if(api.requiresTrust) {
+                                  <span>@{api.apiVersion.versionNbr} (@{api.apiVersion.status})</span>
+                                } else {
+                                  <a href="@applicationConfig.apiDocumentationFrontendUrl/api-documentation/docs/api/service/@api.serviceName/@api.apiVersion.versionNbr" aria-label="@apiVersionFullName. You are @if(!api.subscribed) {not} subscribed" data-api-link>
+                                  @if(api.apiVersion.access != ApiAccessType.Public) {
+                                    <span>
+                                        <span>@api.apiVersion.versionNbr</span><span style="width: 60%;display: inline-block;">(@api.apiVersion.access @api.apiVersion.status)</span>
+                                    </span>
+                                  } else {
+                                    <span>
+                                      <span>@api.apiVersion.versionNbr</span><span style="width: 60%;display: inline-block;">(@api.apiVersion.status)</span>
+                                    </span>
+                                  }
+                                  </a>
+                                }
+                              </a>
+                            </p>
+                          </div>
+                        </div>
+                        <div class="govuk-grid-column-one-quarter govuk-!-text-align-right">
+                            <p class='govuk-body govuk-!-padding-top-2'></p>
+                        </div>
+                        <div class="govuk-grid-column-one-quarter govuk-!-text-align-right govuk-!-padding-0">
+                          @defining(IdFormatter.identifier(api.context, api.apiVersion.versionNbr)) { apiLabel => 
+                            <div class="govuk-form-group govuk-!-margin-bottom-0">
+                              <div class="slider">
+                                <fieldset id="@apiLabel-toggle" aria-live="assertive">
+                                    <div class="slider__radios slider__radios--font-fix">
+                                      <input class="slider__on" id="@apiLabel-on" name="@apiLabel-subscribed" type="radio" value="true" @if(api.subscribed) {checked} else {}>
+                                      <label class="govuk-label govuk-radios__label slider__on--label" for="@apiLabel-on">Yes</label>
+                                      <input class="slider__off" id="@apiLabel-off" name="@apiLabel-subscribed" type="radio" value="false" @if(!api.subscribed) {checked} else {}>
+                                      <label class="govuk-label govuk-radios__label slider__off--label" for="@apiLabel-off">No</label>
+                                    </div>
+                                  </fieldset>
+                                </div>
+                            </div>
+                          }
+                        </div>
+                      </div>
+                    }
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="govuk-button-group">
+          <button id="submit" class="govuk-button" data-module="govuk-button" type="submit">Save and continue</button>
+          <a href="@uk.gov.hmrc.apiplatform.modules.uplift.controllers.routes.UpliftJourneyController.confirmApiSubscriptionsPage(applicationId)" class="govuk-link">
+            Cancel
+          </a>
+        </div>
+      }
+    }
+  }
+}

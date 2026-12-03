@@ -168,8 +168,11 @@ GET         /no-applications-start                                              
 GET         /applications/:id/confirm-subscriptions                                                      uk.gov.hmrc.apiplatform.modules.uplift.controllers.UpliftJourneyController.confirmApiSubscriptionsPage(id: SimpleApplicationId)
 POST        /applications/:id/confirm-subscriptions                                                      uk.gov.hmrc.apiplatform.modules.uplift.controllers.UpliftJourneyController.confirmApiSubscriptionsAction(id: SimpleApplicationId)
 
-GET         /applications/:id/change-api-subscriptions                                                   uk.gov.hmrc.apiplatform.modules.uplift.controllers.UpliftJourneyController.changeApiSubscriptions(id: SimpleApplicationId)
-POST        /applications/:id/change-api-subscriptions                                                   uk.gov.hmrc.apiplatform.modules.uplift.controllers.UpliftJourneyController.saveApiSubscriptionsSubmit(id: SimpleApplicationId)
+GET         /applications/:id/choose-subscriptions                                                      uk.gov.hmrc.apiplatform.modules.uplift.controllers.UpliftJourneyController.chooseApiSubscriptionsPage(id: SimpleApplicationId)
+POST        /applications/:id/choose-subscriptions                                                      uk.gov.hmrc.apiplatform.modules.uplift.controllers.UpliftJourneyController.chooseApiSubscriptionsAction(id: SimpleApplicationId)
+
+GET         /applications/:id/change-api-subscriptions                                                   uk.gov.hmrc.apiplatform.modules.uplift.controllers.UpliftJourneyController.turnOffApisMasterPage(id: SimpleApplicationId)
+POST        /applications/:id/change-api-subscriptions                                                   uk.gov.hmrc.apiplatform.modules.uplift.controllers.UpliftJourneyController.turnOffApisMasterAction(id: SimpleApplicationId)
 
 GET         /applications/:id/sell-resell-or-distribute-your-software                                    uk.gov.hmrc.apiplatform.modules.uplift.controllers.UpliftJourneyController.sellResellOrDistributeYourSoftware(id: SimpleApplicationId)
 POST        /applications/:id/sell-resell-or-distribute-your-software                                    uk.gov.hmrc.apiplatform.modules.uplift.controllers.UpliftJourneyController.sellResellOrDistributeYourSoftwareAction(id: SimpleApplicationId)
