@@ -16,6 +16,8 @@
 
 package uk.gov.hmrc.thirdpartydeveloperfrontend.connectors
 
+import java.time.Instant
+
 import com.github.tomakehurst.wiremock.client.WireMock.*
 import org.mockito.Mockito
 import org.scalatestplus.play.guice.GuiceOneAppPerSuite
@@ -29,7 +31,7 @@ import uk.gov.hmrc.mongo.play.PlayMongoModule
 
 import uk.gov.hmrc.apiplatform.modules.common.domain.models.*
 import uk.gov.hmrc.thirdpartydeveloperfrontend.connectors.ApiPlatformDeskproConnector.{UpdateProfileFailed, UpdateProfileSuccess}
-import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.connectors.CreateTicketRequest
+import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.connectors.{CreateTicketRequest, DeskproTicket}
 import uk.gov.hmrc.thirdpartydeveloperfrontend.repositories.FlowRepository
 
 class ApiPlatformDeskproConnectorIntegrationSpec extends BaseConnectorIntegrationSpec with GuiceOneAppPerSuite {
@@ -98,6 +100,68 @@ class ApiPlatformDeskproConnectorIntegrationSpec extends BaseConnectorIntegratio
 
         await(connector.updatePersonName(email, name, hc)) shouldBe UpdateProfileFailed
         verify(1, putRequestedFor(urlEqualTo("/person")).withRequestBody(equalTo(expectedBody)))
+      }
+    }
+
+    "Get tickets for user" should {
+      val email        = LaxEmailAddress("bob@example.com")
+      val status       = Some("resolved")
+      val expectedBody = Json.toJson(ApiPlatformDeskproConnector.GetTicketsByEmailRequest(email, status)).toString()
+
+      "Return the tickets when DeskPro returns Ok (200)" in new Setup {
+        val ticket1CreatedDate     = Instant.parse("2025-05-01T08:02:02Z")
+        val ticket1DateLastUpdated = Instant.parse("2025-05-20T07:24:41Z")
+        val ticket2CreatedDate     = Instant.parse("2024-09-17T08:11:10Z")
+        val ticket2DateLastUpdated = Instant.parse("2024-11-20T07:27:46Z")
+        val expectedTicket1        = DeskproTicket(
+          3432,
+          "SDST-2025XON927",
+          61,
+          email,
+          "resolved",
+          ticket1CreatedDate,
+          ticket1DateLastUpdated,
+          Some(ticket1DateLastUpdated),
+          "HMRC Developer Hub: Support Enquiry",
+          List.empty
+        )
+        val expectedTicket2        = DeskproTicket(
+          1041,
+          "SDST-2024LTN085",
+          61,
+          email,
+          "resolved",
+          ticket2CreatedDate,
+          ticket2DateLastUpdated,
+          Some(ticket2DateLastUpdated),
+          "HMRC Developer Hub: Support Enquiry",
+          List.empty
+        )
+        stubFor(
+          post(urlEqualTo("/ticket/query")).willReturn(
+            aResponse()
+              .withStatus(200)
+              .withBody(Json.toJson(List(expectedTicket1, expectedTicket2)).toString())
+              .withHeader("Content-Type", "application/json")
+          )
+        )
+
+        await(connector.getTicketsForUser(email, status, hc)) shouldBe List(expectedTicket1, expectedTicket2)
+        verify(1, postRequestedFor(urlEqualTo("/ticket/query")).withRequestBody(equalTo(expectedBody)))
+      }
+
+      "Fail when DeskPro returns an error" in new Setup {
+        stubFor(
+          post(urlEqualTo("/ticket/query"))
+            .willReturn(
+              aResponse()
+                .withStatus(500)
+            )
+        )
+
+        intercept[UpstreamErrorResponse] {
+          await(connector.getTicketsForUser(email, status, hc))
+        }.statusCode shouldBe 500
       }
     }
 

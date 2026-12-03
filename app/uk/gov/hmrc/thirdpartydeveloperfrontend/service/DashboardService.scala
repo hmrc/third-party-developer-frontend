@@ -19,23 +19,26 @@ package uk.gov.hmrc.thirdpartydeveloperfrontend.service
 import java.time.Clock
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.control.NonFatal
 
 import uk.gov.hmrc.http.HeaderCarrier
 
 import uk.gov.hmrc.apiplatform.modules.applications.core.domain.models.*
 import uk.gov.hmrc.apiplatform.modules.common.domain.models.*
-import uk.gov.hmrc.apiplatform.modules.common.services.ClockNow
+import uk.gov.hmrc.apiplatform.modules.common.services.{ApplicationLogger, ClockNow}
 import uk.gov.hmrc.apiplatform.modules.organisations.domain.models.Organisation
-import uk.gov.hmrc.thirdpartydeveloperfrontend.connectors.OrganisationConnector
+import uk.gov.hmrc.thirdpartydeveloperfrontend.connectors.{ApiPlatformDeskproConnector, OrganisationConnector}
+import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.connectors.DeskproTicket
 import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.controllers.ApplicationSummary
 
 @Singleton
 class DashboardService @Inject() (
     organisationConnector: OrganisationConnector,
     appSvc: AppsByTeamMemberService,
+    deskproConnector: ApiPlatformDeskproConnector,
     val clock: Clock
   )(using val ec: ExecutionContext
-  ) extends ClockNow {
+  ) extends ClockNow with ApplicationLogger {
 
   def fetchApplicationList(userId: UserId)(using HeaderCarrier): Future[Seq[ApplicationSummary]] = {
 
@@ -50,6 +53,20 @@ class DashboardService @Inject() (
       sandboxApps    <- appSvc.fetchAppsByTeamMember(Environment.Sandbox)(userId)
       combinedAppList = createDashboardAppList(productionApps, sandboxApps)
     } yield combinedAppList
+  }
+
+  def fetchTicketsForUser(email: LaxEmailAddress)(using hc: HeaderCarrier): Future[Option[List[DeskproTicket]]] = {
+    val unresolvedTicketsFuture = deskproConnector.getTicketsForUser(email, None, hc)
+    val resolvedTicketsFuture   = deskproConnector.getTicketsForUser(email, Some("resolved"), hc)
+
+    (for {
+      unresolvedTickets <- unresolvedTicketsFuture
+      resolvedTickets   <- resolvedTicketsFuture
+    } yield Some((unresolvedTickets ++ resolvedTickets).sortBy(_.dateLastUpdated)(Ordering[java.time.Instant].reverse).take(5)))
+      .recover { case NonFatal(e) =>
+        logger.warn("Unable to fetch support requests", e)
+        None
+      }
   }
 
   def fetchOrganisationsByUserId(userId: UserId)(using HeaderCarrier): Future[Seq[Organisation]] = {

@@ -27,7 +27,7 @@ import uk.gov.hmrc.http.{HeaderCarrier, *}
 
 import uk.gov.hmrc.apiplatform.modules.common.domain.models.LaxEmailAddress
 import uk.gov.hmrc.apiplatform.modules.common.services.ApplicationLogger
-import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.connectors.CreateTicketRequest
+import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.connectors.{CreateTicketRequest, DeskproTicket}
 
 @Singleton
 class ApiPlatformDeskproConnector @Inject() (
@@ -47,6 +47,13 @@ class ApiPlatformDeskproConnector @Inject() (
       .withBody(Json.toJson(createRequest))
       .execute[CreateTicketResponse]
       .map(_.ref)
+  }
+
+  def getTicketsForUser(email: LaxEmailAddress, status: Option[String], hc: HeaderCarrier): Future[List[DeskproTicket]] = metrics.record(api) {
+    given headerCarrier: HeaderCarrier = hc.copy(authorization = Some(Authorization(config.authToken)))
+    http.post(url"${config.serviceBaseUrl}/ticket/query")
+      .withBody(Json.toJson(GetTicketsByEmailRequest(email, status)))
+      .execute[List[DeskproTicket]]
   }
 
   def updatePersonName(userEmailAddress: LaxEmailAddress, name: String, hc: HeaderCarrier): Future[UpdateProfileResult] = metrics.record(api) {
@@ -81,6 +88,12 @@ object ApiPlatformDeskproConnector {
 
   object CreateTicketResponse {
     given Format[CreateTicketResponse] = Json.format[CreateTicketResponse]
+  }
+
+  case class GetTicketsByEmailRequest(email: LaxEmailAddress, status: Option[String] = None)
+
+  object GetTicketsByEmailRequest {
+    given Format[GetTicketsByEmailRequest] = Json.format[GetTicketsByEmailRequest]
   }
 
   sealed trait UpdateProfileResult
