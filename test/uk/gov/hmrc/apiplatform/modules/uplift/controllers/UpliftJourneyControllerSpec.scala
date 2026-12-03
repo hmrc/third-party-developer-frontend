@@ -250,7 +250,7 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
       ApmConnectorMock.FetchUpliftableSubscriptions.willReturn(apiIdentifiers)
       GPCFlowServiceMock.StoreApiSubscriptions.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, None))
 
-      private val result = controller.saveApiSubscriptionsSubmit(appId)(loggedInRequest.withCSRFToken.withFormUrlEncodedBody(
+      private val result = controller.turnOffApisMasterAction(appId)(loggedInRequest.withCSRFToken.withFormUrlEncodedBody(
         "test_api_context_1-1_0-subscribed" -> "true"
       ).withMethod("POST"))
 
@@ -266,7 +266,7 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
       GPCFlowServiceMock.FetchFlow.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, Some(testFlow)))
       GPCFlowServiceMock.StoreApiSubscriptions.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, None))
 
-      private val result = controller.saveApiSubscriptionsSubmit(appId)(loggedInRequest.withCSRFToken.withFormUrlEncodedBody(
+      private val result = controller.turnOffApisMasterAction(appId)(loggedInRequest.withCSRFToken.withFormUrlEncodedBody(
         "test_api_context_1-1_0-subscribed" -> "false"
       ).withMethod("POST"))
 
@@ -298,7 +298,7 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
     "initially render the 'change api subscrptions view'" in new Setup {
       UpliftJourneyServiceMock.ChangeApiSubscriptions.thenReturns(sampleSubscriptions)
 
-      private val result = controller.changeApiSubscriptions(appId)(loggedInRequest.withCSRFToken)
+      private val result = controller.turnOffApisMasterPage(appId)(loggedInRequest.withCSRFToken)
 
       status(result) shouldBe OK
 
