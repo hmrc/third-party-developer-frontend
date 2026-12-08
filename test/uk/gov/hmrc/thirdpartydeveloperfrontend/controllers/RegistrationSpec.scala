@@ -22,6 +22,7 @@ import scala.concurrent.Future.{failed, successful}
 import org.mockito.ArgumentCaptor
 import views.html.*
 
+import play.api.test.CSRFTokenHelper.*
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import play.filters.csrf.CSRF.TokenProvider
@@ -30,6 +31,7 @@ import uk.gov.hmrc.http.{BadRequestException, UpstreamErrorResponse}
 import uk.gov.hmrc.apiplatform.modules.common.domain.models.LaxEmailAddress.StringSyntax.toLaxEmail
 import uk.gov.hmrc.apiplatform.modules.tpd.core.dto.RegistrationRequest
 import uk.gov.hmrc.apiplatform.modules.tpd.domain.models.RegistrationSuccessful
+import uk.gov.hmrc.thirdpartydeveloperfrontend.config.InvalidEmailDomainsConfig
 import uk.gov.hmrc.thirdpartydeveloperfrontend.connectors.ThirdPartyDeveloperConnector
 
 class RegistrationSpec extends BaseControllerSpec {
@@ -43,6 +45,7 @@ class RegistrationSpec extends BaseControllerSpec {
     val expiredVerificationLinkView = app.injector.instanceOf[ExpiredVerificationLinkView]
     val confirmationView            = app.injector.instanceOf[ConfirmationView]
     val resendConfirmationView      = app.injector.instanceOf[ResendConfirmationView]
+    val invalidEmailDomainsConfig   = InvalidEmailDomainsConfig(List("invalid-domain.com"))
 
     val underTest = new Registration(
       sessionServiceMock,
@@ -55,7 +58,8 @@ class RegistrationSpec extends BaseControllerSpec {
       accountVerifiedView,
       expiredVerificationLinkView,
       confirmationView,
-      resendConfirmationView
+      resendConfirmationView,
+      invalidEmailDomainsConfig
     )
 
     val sessionParams = Seq("csrfToken" -> app.injector.instanceOf[TokenProvider].generateToken)
@@ -91,6 +95,7 @@ class RegistrationSpec extends BaseControllerSpec {
       requestCaptor.getValue.email.text shouldBe "email@example.com"
       requestCaptor.getValue.password shouldBe "VALID@1q2w3e"
     }
+
     "register with no organisation" in new Setup {
       val request = FakeRequest().withSession(sessionParams*).withFormUrlEncodedBody(
         ("firstname", "   first  "), // with whitespaces before and after
@@ -104,6 +109,21 @@ class RegistrationSpec extends BaseControllerSpec {
       when(underTest.connector.register(requestCaptor.capture())(using *)).thenReturn(successful(RegistrationSuccessful))
 
       await(underTest.register()(request))
+    }
+
+    "fail to register due to email address using invalid domain" in new Setup {
+      val request = addCSRFToken(
+        FakeRequest().withSession(sessionParams*).withFormUrlEncodedBody(
+          ("firstname", "   first  "), // with whitespaces before and after
+          ("lastname", "  last  "),    // with whitespaces before and after
+          ("emailaddress", "email@invalid-domain.com"),
+          ("password", "VALID@1q2w3e"),
+          ("confirmpassword", "VALID@1q2w3e")
+        )
+      ).withMethod("POST")
+
+      val result = underTest.register()(request)
+      status(result) shouldBe BAD_REQUEST
     }
   }
 
