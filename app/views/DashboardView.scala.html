@@ -16,6 +16,9 @@
 
 @import uk.gov.hmrc.govukfrontend.views.html.components.{GovukTable, HeadCell, HtmlContent, Table, TableRow, Text}
 @import include.*
+@import java.time.ZoneId
+@import java.time.format.DateTimeFormatter
+@import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.connectors.DeskproTicket
 @import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.controllers.Crumb
 @import uk.gov.hmrc.apiplatform.modules.tpd.session.domain.models.UserSession
 @import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.controllers.ApplicationSummary
@@ -27,7 +30,7 @@
         govukTable: GovukTable
 )
 
-@(apps: Seq[ApplicationSummary], orgs: Seq[Organisation])(implicit request: play.api.mvc.Request[Any], loggedIn: UserSession, messages: Messages, appConfig: ApplicationConfig)
+@(apps: Seq[ApplicationSummary], orgs: Seq[Organisation], tickets: Option[List[DeskproTicket]])(implicit request: play.api.mvc.Request[Any], loggedIn: UserSession, messages: Messages, appConfig: ApplicationConfig)
 
 @buildAppLinkHtml(app: ApplicationSummary) = {
     <a href='@controllers.manageapplication.routes.MainApplicationDetailsController.applicationDetails(app.id)' class='govuk-link govuk-link--no-visited-state'>@{
@@ -39,6 +42,26 @@
     <a href='@{s"${appConfig.organisationFrontendUrl}/api-platform-organisation/organisation/${org.id.value}"}' class='govuk-link govuk-link--no-visited-state'>@{
         org.organisationName.toString()
     }</a>
+}
+
+@buildTicketLinkHtml(ticket: DeskproTicket) = {
+    <a href='@{s"${appConfig.devhubSupportFrontendUrl}/devhub-support/ticket/${ticket.id}"}' class='govuk-link govuk-link--no-visited-state'>@{
+        ticket.subject
+    }<br>@{
+        ticket.ref
+    }</a>
+}
+
+@buildStatusHtml(status: String) = {
+    @{
+        status.split("\\.").headOption match {
+            case Some("awaiting_agent") => <strong class="govuk-tag govuk-tag--blue">We're working on it</strong>
+            case Some("pending")        => <strong class="govuk-tag govuk-tag--blue">We're working on it</strong>
+            case Some("awaiting_user")  => <strong class="govuk-tag govuk-tag--red">We need your reply</strong>
+            case Some("resolved")       => <strong class="govuk-tag govuk-tag--green">Resolved</strong>
+            case _                      => <strong class="govuk-tag">{status.replace('_', ' ').capitalize}</strong>
+        }
+    }
 }
 
 @devMain(
@@ -79,6 +102,42 @@
                     <ul class="govuk-list">
                         <li><a class="govuk-link govuk-link--no-visited-state" href="@controllers.routes.ManageApplications.manageApps()">@messages("dashboard.applications.viewall")</a></li>
                         <li><a class="govuk-link govuk-link--no-visited-state" href="@controllers.addapplication.routes.AddApplication.addApplicationSubordinate(None)">@messages("dashboard.applications.create")</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="govuk-summary-card" id="support-requests-tile">
+                <div class="govuk-summary-card__content">
+                    @tickets match {
+                        case Some(supportRequests) => {
+                            @defining(DateTimeFormatter.ofPattern("d MMMM yyyy").withZone(ZoneId.of("Europe/London"))) { dateFormatter =>
+                                @govukTable(Table(
+                                    caption = Some(messages("dashboard.supportrequests.your")),
+                                    captionClasses = "govuk-table__caption--m",
+                                    firstCellIsHeader = false,
+                                    head = Some(Seq(
+                                        HeadCell(content = Text(messages("dashboard.supportrequests.subject"))),
+                                        HeadCell(content = Text(messages("dashboard.supportrequests.lastupdated"))),
+                                        HeadCell(content = Text(messages("dashboard.supportrequests.status")))
+                                    )),
+                                    rows = supportRequests.map(ticket => Seq(
+                                        TableRow(content = HtmlContent(buildTicketLinkHtml(ticket))),
+                                        TableRow(content = Text(dateFormatter.format(ticket.dateLastUpdated))),
+                                        TableRow(content = HtmlContent(buildStatusHtml(ticket.status)))
+                                    ))
+                                ))
+                            }
+                        }
+                        case None => {
+                            <h2 class="govuk-heading-m">@messages("dashboard.supportrequests.your")</h2>
+                            <p class="govuk-body">@messages("dashboard.supportrequests.unavailable")<br>
+                            @messages("dashboard.supportrequests.retry.before") <a href="@controllers.routes.DashboardController.home()" class="govuk-link">@messages("dashboard.supportrequests.retry.link")</a> @messages("dashboard.supportrequests.retry.after")</p>
+                        }
+                    }
+                    <ul class="govuk-list">
+                        @if(tickets.isDefined) {
+                            <li><a class="govuk-link govuk-link--no-visited-state" href="@{s"${appConfig.devhubSupportFrontendUrl}/devhub-support/tickets"}">@messages("dashboard.supportrequests.viewall")</a></li>
+                        }
+                        <li><a class="govuk-link govuk-link--no-visited-state" href="@{s"${appConfig.devhubSupportFrontendUrl}/devhub-support/start"}">@messages("dashboard.supportrequests.create")</a></li>
                     </ul>
                 </div>
             </div>

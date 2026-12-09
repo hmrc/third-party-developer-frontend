@@ -213,6 +213,16 @@ dashboard.applications.environment=Environment
 dashboard.applications.viewall=View all applications
 dashboard.applications.create=Create a new application
 dashboard.organisations.your=Your organisations
+dashboard.supportrequests.your=Your support requests
+dashboard.supportrequests.subject=Subject
+dashboard.supportrequests.lastupdated=Last updated
+dashboard.supportrequests.status=Status
+dashboard.supportrequests.viewall=View all support requests
+dashboard.supportrequests.create=Create a new support request
+dashboard.supportrequests.unavailable=We can’t load your support requests at the moment.
+dashboard.supportrequests.retry.before=Please
+dashboard.supportrequests.retry.link=try again
+dashboard.supportrequests.retry.after=later.
 
 application.details=Application details
 application.details.name=Application name

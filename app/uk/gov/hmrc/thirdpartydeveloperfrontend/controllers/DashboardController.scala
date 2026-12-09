@@ -42,9 +42,12 @@ class DashboardController @Inject() (
   ) extends LoggedInController(mcc) {
 
   def home(): Action[AnyContent] = loggedInAction { implicit request =>
+    val ticketsFuture = dashboardService.fetchTicketsForUser(request.developer.email)
+
     for {
-      apps <- dashboardService.fetchApplicationList(request.developer.userId)
-      orgs <- dashboardService.fetchOrganisationsByUserId(request.developer.userId)
-    } yield Ok(dashboardView(apps, orgs))
+      apps    <- dashboardService.fetchApplicationList(request.developer.userId)
+      orgs    <- dashboardService.fetchOrganisationsByUserId(request.developer.userId)
+      tickets <- ticketsFuture
+    } yield Ok(dashboardView(apps, orgs, tickets))
   }
 }

@@ -20,8 +20,9 @@ import scala.concurrent.Future.successful
 
 import org.mockito.{ArgumentMatchersSugar, MockitoSugar}
 
-import uk.gov.hmrc.apiplatform.modules.common.domain.models.UserId
+import uk.gov.hmrc.apiplatform.modules.common.domain.models.{LaxEmailAddress, UserId}
 import uk.gov.hmrc.apiplatform.modules.organisations.domain.models.Organisation
+import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.connectors.DeskproTicket
 import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.controllers.ApplicationSummary
 import uk.gov.hmrc.thirdpartydeveloperfrontend.service.DashboardService
 
@@ -34,6 +35,12 @@ trait DashboardServiceMockModule extends MockitoSugar with ArgumentMatchersSugar
 
       def thenReturn(apps: Seq[ApplicationSummary]) =
         when(aMock.fetchApplicationList(*[UserId])(using *)).thenReturn(successful(apps))
+    }
+
+    object FetchTicketsForUser {
+
+      def thenReturn(tickets: Option[List[DeskproTicket]]) =
+        when(aMock.fetchTicketsForUser(*[LaxEmailAddress])(using *)).thenReturn(successful(tickets))
     }
 
     object FetchOrganisationsByUserId {

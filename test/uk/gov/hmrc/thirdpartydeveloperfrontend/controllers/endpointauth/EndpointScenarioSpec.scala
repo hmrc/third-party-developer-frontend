@@ -143,6 +143,7 @@ abstract class EndpointScenarioSpec extends AsyncHmrcSpec with GuiceOneAppPerSui
   when(apmConnector.fetchAllApis(*)(using *)).thenReturn(Future.successful(List.empty))
   when(apmConnector.fetchUpliftableSubscriptions(*[ApplicationId])(using *)).thenReturn(Future.successful(Set(ApiIdentifier(apiContext, apiVersion))))
   when(apiPlatformDeskproConnector.createTicket(*, *)).thenReturn(Future.successful(Some("ref")))
+  when(apiPlatformDeskproConnector.getTicketsForUser(*[LaxEmailAddress], *, *)).thenReturn(Future.successful(List.empty))
   when(apiPlatformDeskproConnector.updatePersonName(*[LaxEmailAddress], *, *)).thenReturn(Future.successful(UpdateProfileSuccess))
   when(flowRepository.updateLastUpdated(*)).thenReturn(Future.successful(()))
 
