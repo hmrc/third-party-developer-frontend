@@ -36,6 +36,9 @@ emailaddress.error.not.valid.global=Enter an email address in the correct format
 emailaddress.already.registered.global=Choose an email address that is not already registered
 emailaddress.already.registered.field=Choose an email address that is not already registered
 
+emailaddress.using.invalid.domain.global=You cannot register using this email provider. Enter a different email address.
+emailaddress.using.invalid.domain.field=You cannot register using this email provider. Enter a different email address.
+
 emailaddress.error.maxLength.field=Provide an email address with fewer than 320 characters
 emailaddress.error.maxLength.global=Provide an email address with fewer than 320 characters
 

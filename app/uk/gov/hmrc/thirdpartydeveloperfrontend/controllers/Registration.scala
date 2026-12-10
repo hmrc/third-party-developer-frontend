@@ -31,7 +31,7 @@ import uk.gov.hmrc.apiplatform.modules.common.domain.models.LaxEmailAddress.Stri
 import uk.gov.hmrc.apiplatform.modules.common.services.ApplicationLogger
 import uk.gov.hmrc.apiplatform.modules.tpd.core.dto.RegistrationRequest
 import uk.gov.hmrc.apiplatform.modules.tpd.domain.models.{EmailAlreadyInUse, RegistrationSuccessful}
-import uk.gov.hmrc.thirdpartydeveloperfrontend.config.{ApplicationConfig, ErrorHandler}
+import uk.gov.hmrc.thirdpartydeveloperfrontend.config.{ApplicationConfig, ErrorHandler, InvalidEmailDomainsConfig}
 import uk.gov.hmrc.thirdpartydeveloperfrontend.connectors.ThirdPartyDeveloperConnector
 import uk.gov.hmrc.thirdpartydeveloperfrontend.service.SessionService
 
@@ -47,7 +47,8 @@ class Registration @Inject() (
     accountVerifiedView: AccountVerifiedView,
     expiredVerificationLinkView: ExpiredVerificationLinkView,
     confirmationView: ConfirmationView,
-    resendConfirmationView: ResendConfirmationView
+    resendConfirmationView: ResendConfirmationView,
+    invalidEmailDomainsConfig: InvalidEmailDomainsConfig
   )(using val ec: ExecutionContext,
     val appConfig: ApplicationConfig
   ) extends LoggedOutController(mcc) with ApplicationLogger with WithUrlEncodedOnlyFormBinding {
@@ -71,11 +72,15 @@ class Registration @Inject() (
           )))
         },
         userData => {
-          val registration =
-            RegistrationRequest(userData.emailaddress.toLaxEmail, userData.password, userData.firstName.trim, userData.lastName.trim)
-          connector.register(registration).map {
-            case RegistrationSuccessful => Redirect(routes.Registration.confirmation()).addingToSession("email" -> userData.emailaddress)
-            case EmailAlreadyInUse      => BadRequest(registrationView(requestForm.emailAddressAlreadyInUse))
+          if (invalidEmailDomainsConfig.domains.contains(userData.emailaddress.split("@").last)) {
+            Future.successful(BadRequest(registrationView(requestForm.emailAddressUsingInvalidDomain)))
+          } else {
+            val registration =
+              RegistrationRequest(userData.emailaddress.toLaxEmail, userData.password, userData.firstName.trim, userData.lastName.trim)
+            connector.register(registration).map {
+              case RegistrationSuccessful => Redirect(routes.Registration.confirmation()).addingToSession("email" -> userData.emailaddress)
+              case EmailAlreadyInUse      => BadRequest(registrationView(requestForm.emailAddressAlreadyInUse))
+            }
           }
         }
       )

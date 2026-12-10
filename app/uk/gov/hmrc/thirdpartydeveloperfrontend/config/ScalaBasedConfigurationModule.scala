@@ -43,7 +43,8 @@ class ScalaBasedConfigurationModule extends Module {
       bind[ApmConnectorSubscriptionFieldsModule].to[ApmConnector],
       bind[ApmConnectorApplicationModule].to[ApmConnector],
       bind[ApmConnectorCombinedApisModule].to[ApmConnector],
-      bind[ApmConnectorCommandModule].to[ApmConnector]
+      bind[ApmConnectorCommandModule].to[ApmConnector],
+      bind[InvalidEmailDomainsConfig].toProvider[InvalidEmailDomainsConfigProvider]
     )
   }
 }

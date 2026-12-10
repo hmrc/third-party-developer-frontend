@@ -51,6 +51,12 @@ object ErrorFormBuilder {
         .withError(emailaddressField, emailalreadyInUseKey, routes.UserLoginAccount.login())
         .withGlobalError(emailaddressAlreadyInUseGlobalKey)
 
+    def emailAddressUsingInvalidDomain =
+      form
+        .withError("submissionError", "true")
+        .withError(emailaddressField, emailAddressUsingInvalidDomainKey)
+        .withGlobalError(emailAddressUsingInvalidDomainGlobalKey)
+
     def isEmailAddressAlreadyUse: Boolean =
       form.errors(emailaddressField.value).flatMap(_.messages) == List(emailalreadyInUseKey.value)
 
