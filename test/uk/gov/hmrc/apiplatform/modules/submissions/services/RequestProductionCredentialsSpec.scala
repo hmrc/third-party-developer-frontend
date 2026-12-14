@@ -36,7 +36,7 @@ import uk.gov.hmrc.apiplatform.modules.tpd.session.domain.models.UserSession
 import uk.gov.hmrc.apiplatform.modules.tpd.test.data.UserTestData
 import uk.gov.hmrc.apiplatform.modules.tpd.test.utils.LocalUserIdTracker
 import uk.gov.hmrc.thirdpartydeveloperfrontend.builder.SubscriptionsBuilder
-import uk.gov.hmrc.thirdpartydeveloperfrontend.connectors.{ApiPlatformDeskproConnector, ApmConnectorApplicationModule}
+import uk.gov.hmrc.thirdpartydeveloperfrontend.connectors.{ApiPlatformDeskproConnector, ApmConnectorApplicationModule, ServiceNowConnector}
 import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.apidefinitions.APISubscriptionStatus
 import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.connectors.CreateTicketRequest
 import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.subscriptions.ApiSubscriptionFields
@@ -71,10 +71,18 @@ class RequestProductionCredentialsSpec extends AsyncHmrcSpec
     when(devInSession.displayedName).thenReturn(name)
 
     val mockApiPlatformDeskproConnector   = mock[ApiPlatformDeskproConnector]
+    val mockServiceNowConnector           = mock[ServiceNowConnector]
     val mockApmConnectorApplicationModule = mock[ApmConnectorApplicationModule]
 
     val underTest =
-      new RequestProductionCredentials(mockSubmissionsConnector, ApmConnectorCommandModuleMock.aMock, mockApmConnectorApplicationModule, mockApiPlatformDeskproConnector, clock)
+      new RequestProductionCredentials(
+        mockSubmissionsConnector,
+        ApmConnectorCommandModuleMock.aMock,
+        mockApmConnectorApplicationModule,
+        mockApiPlatformDeskproConnector,
+        mockServiceNowConnector,
+        clock
+      )
 
     val app            = standardApp.withCollaborators(email.asAdministratorCollaborator).withAccess(standardAccess.copy(sellResellOrDistribute = Some(resellNo)))
     val applicationId  = app.id
