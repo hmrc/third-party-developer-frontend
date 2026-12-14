@@ -25,15 +25,17 @@ import cats.data.NonEmptyList
 
 import uk.gov.hmrc.http.HeaderCarrier
 
+import uk.gov.hmrc.apiplatform.modules.apis.domain.models.ServiceName
 import uk.gov.hmrc.apiplatform.modules.applications.access.domain.models.Access
 import uk.gov.hmrc.apiplatform.modules.applications.core.domain.models.ApplicationWithCollaborators
 import uk.gov.hmrc.apiplatform.modules.commands.applications.domain.models.*
-import uk.gov.hmrc.apiplatform.modules.common.domain.models.Actors
+import uk.gov.hmrc.apiplatform.modules.common.domain.models.{Actors, ApiContext}
 import uk.gov.hmrc.apiplatform.modules.common.services.{ApplicationLogger, ClockNow, EitherTHelper}
 import uk.gov.hmrc.apiplatform.modules.submissions.connectors.ThirdPartyApplicationSubmissionsConnector
 import uk.gov.hmrc.apiplatform.modules.submissions.domain.models.{ErrorDetails, Submission}
 import uk.gov.hmrc.apiplatform.modules.tpd.session.domain.models.UserSession
 import uk.gov.hmrc.thirdpartydeveloperfrontend.connectors.*
+import uk.gov.hmrc.thirdpartydeveloperfrontend.connectors.ServiceNowConnector.{CredRequest, SNSubscriptions}
 import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.apidefinitions.APISubscriptionStatus
 import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.connectors.CreateTicketRequest
 
@@ -43,6 +45,7 @@ class RequestProductionCredentials @Inject() (
     apmCmdModule: ApmConnectorCommandModule,
     apmConnectorApplicationModule: ApmConnectorApplicationModule,
     apiPlatformDeskproConnector: ApiPlatformDeskproConnector,
+    serviceNowConnector: ServiceNowConnector,
     val clock: Clock
   )(using val ec: ExecutionContext
   ) extends ClockNow with ApplicationLogger {
@@ -140,6 +143,14 @@ class RequestProductionCredentials @Inject() (
                                                                     Some(extraInfo),
                                                                     subordinateApp.map(_.id.toString)
                                                                   )
+          snStatus                                             <- if (subscriptions.exists(status => status.serviceName == ServiceName("business-details-api"))) serviceNowConnector.createCredRequest(CredRequest(
+                                                                    app.id,
+                                                                    app.name,
+                                                                    subordinateApp.map(_.id),
+                                                                    subscriptions.map(sub => SNSubscriptions(sub.context, sub.apiVersion.versionNbr)),
+                                                                    requestedBy.developer.email
+                                                                  ))
+                                                                  else Future.successful(500)
           ticketRef                                            <- apiPlatformDeskproConnector.createTicket(ticket, hc)
         } yield ticketRef
       }
