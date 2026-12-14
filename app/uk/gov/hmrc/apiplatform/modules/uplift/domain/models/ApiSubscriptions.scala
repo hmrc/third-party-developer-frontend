@@ -20,8 +20,18 @@ import play.api.libs.json.{Format, Json, *}
 
 import uk.gov.hmrc.apiplatform.modules.common.domain.models.{ApiContext, ApiIdentifier, ApiVersionNbr}
 
-case class ApiSubscriptions(subscriptions: Map[ApiIdentifier, Boolean] = Map.empty[ApiIdentifier, Boolean]) {
-  def isSelected(id: ApiIdentifier): Boolean = subscriptions.get(id).getOrElse(false)
+opaque type Subscribed = Boolean
+object Subscribed {
+  def apply(value: Boolean): Subscribed = value 
+  extension (s: Subscribed)
+    def toBoolean: Boolean = s
+    def value: Subscribed = s
+
+  given Format[Subscribed] = Format(Reads.BooleanReads, Writes.BooleanWrites)
+}
+
+case class ApiSubscriptions(subscriptions: Map[ApiIdentifier, Subscribed] = Map.empty[ApiIdentifier, Subscribed]) {
+  def isSelected(id: ApiIdentifier): Boolean = subscriptions.get(id).map(_.toBoolean).getOrElse(false)
 }
 
 object ApiSubscriptions {

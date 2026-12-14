@@ -31,7 +31,7 @@ import uk.gov.hmrc.apiplatform.modules.common.services.{ClockNow, EitherTHelper}
 import uk.gov.hmrc.apiplatform.modules.submissions.connectors.ThirdPartyApplicationSubmissionsConnector
 import uk.gov.hmrc.apiplatform.modules.submissions.domain.models.Submission
 import uk.gov.hmrc.apiplatform.modules.tpd.session.domain.models.UserSession
-import uk.gov.hmrc.apiplatform.modules.uplift.domain.models.ApiSubscriptions
+import uk.gov.hmrc.apiplatform.modules.uplift.domain.models.{ApiSubscriptions, Subscribed}
 import uk.gov.hmrc.apiplatform.modules.uplift.domain.services.*
 import uk.gov.hmrc.thirdpartydeveloperfrontend.connectors.{ApmConnectorApplicationModule, ApmConnectorCommandModule}
 import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.ApplicationUpdateSuccessful
@@ -68,19 +68,19 @@ class UpliftJourneyService @Inject() (
       subscriptions: List[APISubscriptionStatus]
     )(using HeaderCarrier
     ): Future[List[APISubscriptionStatus]] =
-    (
-      for {
-        flow                         <- flowService.fetchFlow(userSession)
-        subscriptionFlow              = flow.apiSubscriptions.getOrElse(ApiSubscriptions())
-        upliftableApiIds             <- apmConnector.fetchUpliftableSubscriptions(sandboxAppId)
-        subscriptionsWithFlowAdjusted = subscriptions.filter(SubscriptionsFilter(upliftableApiIds, subscriptionFlow))
-      } yield subscriptionsWithFlowAdjusted
-    )
+      (
+        for {
+          flow                         <- flowService.fetchFlow(userSession)
+          subscriptionFlow              = flow.apiSubscriptions.getOrElse(ApiSubscriptions())
+          upliftableApiIds             <- apmConnector.fetchUpliftableSubscriptions(sandboxAppId)
+          subscriptionsWithFlowAdjusted = subscriptions.filter(SubscriptionsFilter(upliftableApiIds, subscriptionFlow))
+        } yield subscriptionsWithFlowAdjusted
+      )
 
   def storeDefaultSubscriptionsInFlow(sandboxAppId: ApplicationId, userSession: UserSession)(using HeaderCarrier): Future[ApiSubscriptions] =
     for {
       upliftableSubscriptions <- apmConnector.fetchUpliftableSubscriptions(sandboxAppId)
-      apiSubscriptions         = ApiSubscriptions(upliftableSubscriptions.map(id => (id, true)).toMap)
+      apiSubscriptions         = ApiSubscriptions(upliftableSubscriptions.map(id => (id, Subscribed(false))).toMap)
       _                       <- flowService.storeApiSubscriptions(apiSubscriptions, userSession)
     } yield apiSubscriptions
 

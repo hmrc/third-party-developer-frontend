@@ -17,12 +17,12 @@
 package uk.gov.hmrc.apiplatform.modules.uplift.domain.services
 
 import uk.gov.hmrc.apiplatform.modules.common.domain.models.*
-import uk.gov.hmrc.apiplatform.modules.uplift.domain.models.ApiSubscriptions
+import uk.gov.hmrc.apiplatform.modules.uplift.domain.models.{ApiSubscriptions, Subscribed}
 import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.apidefinitions.APISubscriptionStatus
 
 object SubscriptionsFilter {
 
   def apply(upliftableApiIds: Set[ApiIdentifier], subscriptionsFromFlow: ApiSubscriptions): (APISubscriptionStatus) => Boolean = (s) => {
-    upliftableApiIds.contains(s.apiIdentifier) && subscriptionsFromFlow.subscriptions.applyOrElse[ApiIdentifier, Boolean](s.apiIdentifier, _ => false)
+    upliftableApiIds.contains(s.apiIdentifier) // && subscriptionsFromFlow.subscriptions.applyOrElse[ApiIdentifier, Subscribed](s.apiIdentifier, _ => Subscribed(false)).toBoolean
   }
 }

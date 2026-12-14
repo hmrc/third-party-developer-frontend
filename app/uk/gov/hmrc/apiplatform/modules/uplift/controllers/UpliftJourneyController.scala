@@ -37,7 +37,7 @@ import uk.gov.hmrc.apiplatform.modules.common.domain.models.*
 import uk.gov.hmrc.apiplatform.modules.common.services.EitherTHelper
 import uk.gov.hmrc.apiplatform.modules.submissions.domain.models.Submission
 import uk.gov.hmrc.apiplatform.modules.submissions.services.SubmissionService
-import uk.gov.hmrc.apiplatform.modules.uplift.domain.models.ApiSubscriptions
+import uk.gov.hmrc.apiplatform.modules.uplift.domain.models.{ApiSubscriptions, Subscribed}
 import uk.gov.hmrc.apiplatform.modules.uplift.services.{GetProductionCredentialsFlowService, UpliftJourneyService}
 import uk.gov.hmrc.apiplatform.modules.uplift.views.html.*
 import uk.gov.hmrc.thirdpartydeveloperfrontend.config.{ApplicationConfig, ErrorHandler}
@@ -122,9 +122,9 @@ class UpliftJourneyController @Inject() (
 
   def chooseApiSubscriptionsPage(sandboxAppId: ApplicationId): Action[AnyContent] = whenTeamMemberOnApp(sandboxAppId) { implicit request =>
     for {
-      (data, canChange) <- upliftJourneyService.apiSubscriptionData(sandboxAppId, request.userSession, request.subscriptions)
       updatedSubscriptions <- upliftJourneyService.changeApiSubscriptions(sandboxAppId, request.userSession, request.subscriptions)
-    } yield Ok(chooseApisView(sandboxAppId, request.role, Set.empty[String], APISubscriptions.groupSubscriptionsByServiceName(updatedSubscriptions), DummySubscriptionsForm.form))
+      updatedSubscriptionsWithUnsubscribed = updatedSubscriptions.map(_.copy(subscribed = false))
+    } yield Ok(chooseApisView(sandboxAppId, request.role, APISubscriptions.groupSubscriptionsByServiceName(updatedSubscriptionsWithUnsubscribed), DummySubscriptionsForm.form))
   }
 
   def chooseApiSubscriptionsAction(sandboxAppId: ApplicationId): Action[AnyContent] = whenTeamMemberOnApp(sandboxAppId) { implicit request =>
@@ -143,16 +143,25 @@ class UpliftJourneyController @Inject() (
     lazy val atLeastOneSubscription = formSubmittedSubscriptions.values.exists(identity)
 
     if (atLeastOneSubscription) {
+      
+      val failed = (msg: String) => successful(BadRequestWithErrorMessage(msg))
+
+      val success = (upliftedAppId: ApplicationId) => {
+        successful(Redirect(uk.gov.hmrc.apiplatform.modules.submissions.controllers.routes.ProdCredsChecklistController.productionCredentialsChecklistPage(upliftedAppId)))
+      }
+
       for {
         upliftableApiIds <- apmApplicationModule.fetchUpliftableSubscriptions(sandboxAppId)
         apiLookups        = upliftableApiIds.map(id => IdFormatter.identifier(id) -> id).toMap
         newFlow           = ApiSubscriptions(
                               formSubmittedSubscriptions.map {
-                                case (id, onOff) => apiLookups(id) -> onOff
+                                case (id, onOff) => println(s"****** id=$id, onOff=$onOff"); apiLookups(id) -> Subscribed(onOff)
                               }
                             )
         _                 = flowService.storeApiSubscriptions(newFlow, request.userSession)
-      } yield Redirect(uk.gov.hmrc.apiplatform.modules.uplift.controllers.routes.UpliftJourneyController.confirmApiSubscriptionsPage(sandboxAppId))
+        upliftAppId      <- upliftJourneyService.confirmAndUplift(sandboxAppId, request.userSession)
+      } yield upliftAppId.fold(failed, success)
+
     } else {
       val errorForm = DummySubscriptionsForm.form.withError(FormError("apiSubscriptions", "error.turnoffapis.requires.at.least.one"))
       for {
@@ -160,10 +169,18 @@ class UpliftJourneyController @Inject() (
         upliftableApiIds     <- apmApplicationModule.fetchUpliftableSubscriptions(sandboxAppId)
         subscriptionFlow      = flow.apiSubscriptions.getOrElse(ApiSubscriptions())
         sandboxSubscribedApis = request.subscriptions
-                                  .filter(s => upliftableApiIds.contains(s.apiIdentifier))
                                   .map(setSubscribedStatusFromFlow(subscriptionFlow))
-      } yield Ok(turnOffApisMasterView(request.application.id, request.role, APISubscriptions.groupSubscriptionsByServiceName(sandboxSubscribedApis), errorForm))
+      } yield Ok(chooseApisView(sandboxAppId, request.role, APISubscriptions.groupSubscriptionsByServiceName(sandboxSubscribedApis), errorForm))
+      // } yield Redirect(uk.gov.hmrc.apiplatform.modules.uplift.controllers.routes.UpliftJourneyController.chooseApiSubscriptionsAction(appId))
     }
+
+    val failed = (msg: String) => successful(BadRequestWithErrorMessage(msg))
+
+    val success = (upliftedAppId: ApplicationId) => {
+      successful(Redirect(uk.gov.hmrc.apiplatform.modules.submissions.controllers.routes.ProdCredsChecklistController.productionCredentialsChecklistPage(upliftedAppId)))
+    }
+
+    upliftJourneyService.confirmAndUplift(sandboxAppId, request.userSession).flatMap(_.fold(failed, success))
   }
 
   def turnOffApisMasterPage(sandboxAppId: ApplicationId): Action[AnyContent] = whenTeamMemberOnApp(sandboxAppId) { implicit request =>
@@ -195,7 +212,7 @@ class UpliftJourneyController @Inject() (
         apiLookups        = upliftableApiIds.map(id => IdFormatter.identifier(id) -> id).toMap
         newFlow           = ApiSubscriptions(
                               formSubmittedSubscriptions.map {
-                                case (id, onOff) => apiLookups(id) -> onOff
+                                case (id, onOff) => apiLookups(id) -> Subscribed(onOff)
                               }
                             )
         _                 = flowService.storeApiSubscriptions(newFlow, request.userSession)
@@ -226,7 +243,7 @@ class UpliftJourneyController @Inject() (
       for {
         _ <- flowService.storeSellResellOrDistribute(SellResellOrDistribute(ans), request.userSession)
         _ <- upliftJourneyService.storeDefaultSubscriptionsInFlow(appId, request.userSession)
-      } yield Redirect(uk.gov.hmrc.apiplatform.modules.uplift.controllers.routes.UpliftJourneyController.confirmApiSubscriptionsPage(appId))
+      } yield Redirect(uk.gov.hmrc.apiplatform.modules.uplift.controllers.routes.UpliftJourneyController.chooseApiSubscriptionsPage(appId))
 
     def createSubmissionAndGotoQuestionnairePage(ans: String) =
       for {
