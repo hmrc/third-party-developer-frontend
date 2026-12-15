@@ -123,8 +123,7 @@ class UpliftJourneyController @Inject() (
   def chooseApiSubscriptionsPage(sandboxAppId: ApplicationId): Action[AnyContent] = whenTeamMemberOnApp(sandboxAppId) { implicit request =>
     for {
       updatedSubscriptions <- upliftJourneyService.changeApiSubscriptions(sandboxAppId, request.userSession, request.subscriptions)
-      updatedSubscriptionsWithUnsubscribed = updatedSubscriptions.map(_.copy(subscribed = false))
-    } yield Ok(chooseApisView(sandboxAppId, request.role, APISubscriptions.groupSubscriptionsByServiceName(updatedSubscriptionsWithUnsubscribed), DummySubscriptionsForm.form))
+    } yield Ok(chooseApisView(sandboxAppId, request.role, APISubscriptions.groupSubscriptionsByServiceName(updatedSubscriptions), DummySubscriptionsForm.form))
   }
 
   def chooseApiSubscriptionsAction(sandboxAppId: ApplicationId): Action[AnyContent] = whenTeamMemberOnApp(sandboxAppId) { implicit request =>
@@ -143,11 +142,10 @@ class UpliftJourneyController @Inject() (
     lazy val atLeastOneSubscription = formSubmittedSubscriptions.values.exists(identity)
 
     if (atLeastOneSubscription) {
-      
-      val failed = (msg: String) => successful(BadRequestWithErrorMessage(msg))
+      def failed(msg: String) = BadRequestWithErrorMessage(msg)
 
-      val success = (upliftedAppId: ApplicationId) => {
-        successful(Redirect(uk.gov.hmrc.apiplatform.modules.submissions.controllers.routes.ProdCredsChecklistController.productionCredentialsChecklistPage(upliftedAppId)))
+      def success(upliftedAppId: ApplicationId) = {
+        Redirect(uk.gov.hmrc.apiplatform.modules.submissions.controllers.routes.ProdCredsChecklistController.productionCredentialsChecklistPage(upliftedAppId))
       }
 
       for {
@@ -155,32 +153,24 @@ class UpliftJourneyController @Inject() (
         apiLookups        = upliftableApiIds.map(id => IdFormatter.identifier(id) -> id).toMap
         newFlow           = ApiSubscriptions(
                               formSubmittedSubscriptions.map {
-                                case (id, onOff) => println(s"****** id=$id, onOff=$onOff"); apiLookups(id) -> Subscribed(onOff)
+                                case (id, onOff) => apiLookups(id) -> Subscribed(onOff)
                               }
                             )
-        _                 = flowService.storeApiSubscriptions(newFlow, request.userSession)
+        _                <- flowService.storeApiSubscriptions(newFlow, request.userSession)
         upliftAppId      <- upliftJourneyService.confirmAndUplift(sandboxAppId, request.userSession)
       } yield upliftAppId.fold(failed, success)
 
     } else {
-      val errorForm = DummySubscriptionsForm.form.withError(FormError("apiSubscriptions", "error.turnoffapis.requires.at.least.one"))
+      val errorForm = DummySubscriptionsForm.form.withError(FormError("apiSubscriptions", "error.chooseapis.requires.at.least.one"))
       for {
         flow                 <- flowService.fetchFlow(request.userSession)
         upliftableApiIds     <- apmApplicationModule.fetchUpliftableSubscriptions(sandboxAppId)
         subscriptionFlow      = flow.apiSubscriptions.getOrElse(ApiSubscriptions())
         sandboxSubscribedApis = request.subscriptions
+                                  .filter(s => upliftableApiIds.contains(s.apiIdentifier))
                                   .map(setSubscribedStatusFromFlow(subscriptionFlow))
       } yield Ok(chooseApisView(sandboxAppId, request.role, APISubscriptions.groupSubscriptionsByServiceName(sandboxSubscribedApis), errorForm))
-      // } yield Redirect(uk.gov.hmrc.apiplatform.modules.uplift.controllers.routes.UpliftJourneyController.chooseApiSubscriptionsAction(appId))
     }
-
-    val failed = (msg: String) => successful(BadRequestWithErrorMessage(msg))
-
-    val success = (upliftedAppId: ApplicationId) => {
-      successful(Redirect(uk.gov.hmrc.apiplatform.modules.submissions.controllers.routes.ProdCredsChecklistController.productionCredentialsChecklistPage(upliftedAppId)))
-    }
-
-    upliftJourneyService.confirmAndUplift(sandboxAppId, request.userSession).flatMap(_.fold(failed, success))
   }
 
   def turnOffApisMasterPage(sandboxAppId: ApplicationId): Action[AnyContent] = whenTeamMemberOnApp(sandboxAppId) { implicit request =>

@@ -32,7 +32,6 @@ import uk.gov.hmrc.apiplatform.modules.submissions.connectors.ThirdPartyApplicat
 import uk.gov.hmrc.apiplatform.modules.submissions.domain.models.Submission
 import uk.gov.hmrc.apiplatform.modules.tpd.session.domain.models.UserSession
 import uk.gov.hmrc.apiplatform.modules.uplift.domain.models.{ApiSubscriptions, Subscribed}
-import uk.gov.hmrc.apiplatform.modules.uplift.domain.services.*
 import uk.gov.hmrc.thirdpartydeveloperfrontend.connectors.{ApmConnectorApplicationModule, ApmConnectorCommandModule}
 import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.ApplicationUpdateSuccessful
 import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.apidefinitions.APISubscriptionStatus
@@ -68,14 +67,16 @@ class UpliftJourneyService @Inject() (
       subscriptions: List[APISubscriptionStatus]
     )(using HeaderCarrier
     ): Future[List[APISubscriptionStatus]] =
-      (
-        for {
-          flow                         <- flowService.fetchFlow(userSession)
-          subscriptionFlow              = flow.apiSubscriptions.getOrElse(ApiSubscriptions())
-          upliftableApiIds             <- apmConnector.fetchUpliftableSubscriptions(sandboxAppId)
-          subscriptionsWithFlowAdjusted = subscriptions.filter(SubscriptionsFilter(upliftableApiIds, subscriptionFlow))
-        } yield subscriptionsWithFlowAdjusted
-      )
+    (
+      for {
+        flow                         <- flowService.fetchFlow(userSession)
+        subscriptionFlow              = flow.apiSubscriptions.getOrElse(ApiSubscriptions())
+        apisSelectedInFlow            = subscriptionFlow.subscriptions.filter((k, v) => v.value).keys.toSet
+        upliftableApiIds             <- apmConnector.fetchUpliftableSubscriptions(sandboxAppId)
+        upliftableSubscriptions       = subscriptions.filter(s => upliftableApiIds.contains(s.apiIdentifier))
+        subscriptionsWithFlowAdjusted = upliftableSubscriptions.map(s => s.copy(subscribed = apisSelectedInFlow.contains(s.apiIdentifier)))
+      } yield subscriptionsWithFlowAdjusted
+    )
 
   def storeDefaultSubscriptionsInFlow(sandboxAppId: ApplicationId, userSession: UserSession)(using HeaderCarrier): Future[ApiSubscriptions] =
     for {

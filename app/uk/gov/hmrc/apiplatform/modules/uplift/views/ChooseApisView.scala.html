@@ -28,8 +28,8 @@
 @(
     applicationId: ApplicationId,
     role: Collaborator.Role,
-    subscriptions: List[APISubscriptions],
-    errorForm: Form[DummySubscriptionsForm]
+    subscriptions: List[APISubscriptions],  // TODO: This would be better as a play.api.data.Form
+    errorForm: Form[DummySubscriptionsForm] // with errors handled in the form verification
 )(
     implicit request: play.api.mvc.Request[Any],
     loggedIn: UserSession,
@@ -102,7 +102,7 @@
           
           <div class="govuk-accordion" data-module="govuk-accordion" id="accordion-default">
             @subscriptions.map { case apiSubscription =>
-              <div class="govuk-accordion__section" id="@apiSubscription.apiServiceName-accordion-heading">
+              <div class="govuk-accordion__section govuk-accordion__section--expanded" id="@apiSubscription.apiServiceName-accordion-heading">
                 <div class="govuk-accordion__section-header">
                   <h2 class="govuk-accordion__section-heading">
                     <span class="govuk-accordion__section-button" id="accordion-default-heading-@displayableSectionId(apiSubscription)">
@@ -114,7 +114,6 @@
                 </div>
                 <div id="accordion-default-content-@displayableSectionId(apiSubscription)" class="govuk-accordion__section-content" role="region" aria-labelledby="accordion-default-heading-@displayableSectionId(apiSubscription)">
                   @apiSubscription.subscriptions.map { case api =>
-                    <p>@api.subscribed</p>
                     @defining(s"${apiSubscription.apiHumanReadableAppName} ${api.apiVersion.versionNbr} (${api.apiVersion.status})") { apiVersionFullName =>
                       <div class="govuk-grid-row">
                         <div class="govuk-grid-column-one-half">
