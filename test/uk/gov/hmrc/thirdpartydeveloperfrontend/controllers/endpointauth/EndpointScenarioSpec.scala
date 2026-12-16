@@ -50,7 +50,7 @@ import uk.gov.hmrc.apiplatform.modules.tpd.emailpreferences.domain.models.EmailP
 import uk.gov.hmrc.apiplatform.modules.tpd.mfa.domain.models.{MfaId, MfaType}
 import uk.gov.hmrc.apiplatform.modules.tpd.session.domain.models.UserSessionId
 import uk.gov.hmrc.apiplatform.modules.tpd.session.dto.*
-import uk.gov.hmrc.apiplatform.modules.uplift.domain.models.{ApiSubscriptions, GetProductionCredentialsFlow}
+import uk.gov.hmrc.apiplatform.modules.uplift.domain.models.{ApiSubscriptions, GetProductionCredentialsFlow, Subscribed}
 import uk.gov.hmrc.thirdpartydeveloperfrontend.connectors.*
 import uk.gov.hmrc.thirdpartydeveloperfrontend.connectors.ApiPlatformDeskproConnector.UpdateProfileSuccess
 import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.ApplicationUpdateSuccessful
@@ -163,7 +163,7 @@ abstract class EndpointScenarioSpec extends AsyncHmrcSpec with GuiceOneAppPerSui
   }
 
   mockFetchBySessionIdAndFlowType[GetProductionCredentialsFlow](
-    GetProductionCredentialsFlow(sessionId, Some(SellResellOrDistribute("sell")), Some(ApiSubscriptions(Map(ApiIdentifier(apiContext, apiVersion) -> true))))
+    GetProductionCredentialsFlow(sessionId, Some(SellResellOrDistribute("sell")), Some(ApiSubscriptions(Map(ApiIdentifier(apiContext, apiVersion) -> Subscribed(true)))))
   )
   mockFetchBySessionIdAndFlowType[IpAllowlistFlow](
     IpAllowlistFlow(sessionId, Set("1.2.3.4"))
@@ -469,9 +469,11 @@ abstract class EndpointScenarioSpec extends AsyncHmrcSpec with GuiceOneAppPerSui
       case Endpoint("POST", "/developer/no-applications", _)                                                   => Redirect(s"/developer/no-applications-start")
       case Endpoint("POST", "/developer/applications/:id/confirm-subscriptions", _)                            =>
         Redirect(s"/developer/submissions/application/$applicationId/production-credentials-checklist")
+      case Endpoint("POST", "/developer/applications/:id/choose-subscriptions", _)                             =>
+        Redirect(s"/developer/submissions/application/$applicationId/production-credentials-checklist")
       case Endpoint("POST", "/developer/applications/:id/change-api-subscriptions", _)                         => Redirect(s"/developer/applications/${applicationId}/confirm-subscriptions")
       case Endpoint("POST", "/developer/applications/:id/sell-resell-or-distribute-your-software", _)          =>
-        Redirect(s"/developer/applications/$applicationId/confirm-subscriptions")
+        Redirect(s"/developer/applications/$applicationId/choose-subscriptions")
       case Endpoint("POST", "/developer/applications/:id/change-subscription", _)                              => Redirect(s"/developer/applications/${applicationId}/manage")
       case Endpoint("GET", path, _) if path.startsWith("/developer/applications/:id/check-your-answers")       => Success()
       case Endpoint("GET", path, _) if path.startsWith("/developer/applications/:id/request-check")            => Success()

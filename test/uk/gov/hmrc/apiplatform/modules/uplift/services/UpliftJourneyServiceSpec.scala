@@ -169,8 +169,8 @@ class UpliftJourneyServiceSpec
     val aResponsibleIndividual      = ResponsibleIndividual(FullName("test full name"), "test email address".toLaxEmail)
     val sellResellOrDistribute      = SellResellOrDistribute("Yes")
     val doNotSellResellOrDistribute = SellResellOrDistribute("No")
-    val aListOfSubscriptions        = ApiSubscriptions(toIdentifiers(multipleApis).map(id => id -> true).toMap)
-    val aSingleSubscriptions        = ApiSubscriptions(toIdentifiers(singleApi).map(id => id -> true).toMap)
+    val aListOfSubscriptions        = ApiSubscriptions(toIdentifiers(multipleApis).map(id => id -> Subscribed(true)).toMap)
+    val aSingleSubscriptions        = ApiSubscriptions(toIdentifiers(singleApi).map(id => id -> Subscribed(true)).toMap)
   }
 
   "confirmAndUplift" should {

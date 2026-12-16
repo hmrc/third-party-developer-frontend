@@ -84,9 +84,7 @@ class UpliftJourneyController @Inject() (
     upliftJourneyService: UpliftJourneyService,
     mcc: MessagesControllerComponents,
     val cookieSigner: CookieSigner,
-    confirmApisView: ConfirmApisView,
     chooseApisView: ChooseApisView,
-    turnOffApisMasterView: TurnOffApisMasterView,
     val apmApplicationModule: ApmConnectorApplicationModule,
     flowService: GetProductionCredentialsFlowService,
     sellResellOrDistributeSoftwareView: SellResellOrDistributeSoftwareView,
@@ -104,26 +102,10 @@ class UpliftJourneyController @Inject() (
 
   private val ET = EitherTHelper.make[Result]
 
-  def confirmApiSubscriptionsPage(sandboxAppId: ApplicationId): Action[AnyContent] = whenTeamMemberOnApp(sandboxAppId) { implicit request =>
-    for {
-      (data, canChange) <- upliftJourneyService.apiSubscriptionData(sandboxAppId, request.userSession, request.subscriptions)
-    } yield Ok(confirmApisView(sandboxAppId, data, canChange))
-  }
-
-  def confirmApiSubscriptionsAction(sandboxAppId: ApplicationId): Action[AnyContent] = whenTeamMemberOnApp(sandboxAppId) { implicit request =>
-    val failed = (msg: String) => successful(BadRequestWithErrorMessage(msg))
-
-    val success = (upliftedAppId: ApplicationId) => {
-      successful(Redirect(uk.gov.hmrc.apiplatform.modules.submissions.controllers.routes.ProdCredsChecklistController.productionCredentialsChecklistPage(upliftedAppId)))
-    }
-
-    upliftJourneyService.confirmAndUplift(sandboxAppId, request.userSession).flatMap(_.fold(failed, success))
-  }
-
   def chooseApiSubscriptionsPage(sandboxAppId: ApplicationId): Action[AnyContent] = whenTeamMemberOnApp(sandboxAppId) { implicit request =>
     for {
       updatedSubscriptions <- upliftJourneyService.changeApiSubscriptions(sandboxAppId, request.userSession, request.subscriptions)
-    } yield Ok(chooseApisView(sandboxAppId, request.role, APISubscriptions.groupSubscriptionsByServiceName(updatedSubscriptions), DummySubscriptionsForm.form))
+    } yield Ok(chooseApisView(sandboxAppId, APISubscriptions.groupSubscriptionsByServiceName(updatedSubscriptions), DummySubscriptionsForm.form))
   }
 
   def chooseApiSubscriptionsAction(sandboxAppId: ApplicationId): Action[AnyContent] = whenTeamMemberOnApp(sandboxAppId) { implicit request =>
@@ -169,57 +151,10 @@ class UpliftJourneyController @Inject() (
         sandboxSubscribedApis = request.subscriptions
                                   .filter(s => upliftableApiIds.contains(s.apiIdentifier))
                                   .map(setSubscribedStatusFromFlow(subscriptionFlow))
-      } yield Ok(chooseApisView(sandboxAppId, request.role, APISubscriptions.groupSubscriptionsByServiceName(sandboxSubscribedApis), errorForm))
+      } yield Ok(chooseApisView(sandboxAppId, APISubscriptions.groupSubscriptionsByServiceName(sandboxSubscribedApis), errorForm))
     }
   }
-
-  def turnOffApisMasterPage(sandboxAppId: ApplicationId): Action[AnyContent] = whenTeamMemberOnApp(sandboxAppId) { implicit request =>
-    for {
-      updatedSubscriptions <- upliftJourneyService.changeApiSubscriptions(sandboxAppId, request.userSession, request.subscriptions)
-    } yield Ok(turnOffApisMasterView(request.application.id, request.role, APISubscriptions.groupSubscriptionsByServiceName(updatedSubscriptions), DummySubscriptionsForm.form))
-  }
-
-  @deprecated
-  def turnOffApisMasterAction(sandboxAppId: ApplicationId) = whenTeamMemberOnApp(sandboxAppId) { implicit request =>
-    // TODO - already elsewhere
-    def setSubscribedStatusFromFlow(apiSubscriptions: ApiSubscriptions)(apiSubscription: APISubscriptionStatus): APISubscriptionStatus = {
-      apiSubscription.copy(subscribed = apiSubscriptions.isSelected(apiSubscription.apiIdentifier))
-    }
-
-    lazy val formSubmittedSubscriptions: Map[String, Boolean] =
-      request.body.asFormUrlEncoded.get
-        .filter(_._1.contains("subscribed"))
-        .view.mapValues(_.head == "true").toMap
-        .map {
-          case (name, isSubscribed) => (name.replace("-subscribed", "") -> isSubscribed)
-        }
-
-    lazy val atLeastOneSubscription = formSubmittedSubscriptions.values.exists(identity)
-
-    if (atLeastOneSubscription) {
-      for {
-        upliftableApiIds <- apmApplicationModule.fetchUpliftableSubscriptions(sandboxAppId)
-        apiLookups        = upliftableApiIds.map(id => IdFormatter.identifier(id) -> id).toMap
-        newFlow           = ApiSubscriptions(
-                              formSubmittedSubscriptions.map {
-                                case (id, onOff) => apiLookups(id) -> Subscribed(onOff)
-                              }
-                            )
-        _                 = flowService.storeApiSubscriptions(newFlow, request.userSession)
-      } yield Redirect(uk.gov.hmrc.apiplatform.modules.uplift.controllers.routes.UpliftJourneyController.confirmApiSubscriptionsPage(sandboxAppId))
-    } else {
-      val errorForm = DummySubscriptionsForm.form.withError(FormError("apiSubscriptions", "error.turnoffapis.requires.at.least.one"))
-      for {
-        flow                 <- flowService.fetchFlow(request.userSession)
-        upliftableApiIds     <- apmApplicationModule.fetchUpliftableSubscriptions(sandboxAppId)
-        subscriptionFlow      = flow.apiSubscriptions.getOrElse(ApiSubscriptions())
-        sandboxSubscribedApis = request.subscriptions
-                                  .filter(s => upliftableApiIds.contains(s.apiIdentifier))
-                                  .map(setSubscribedStatusFromFlow(subscriptionFlow))
-      } yield Ok(turnOffApisMasterView(request.application.id, request.role, APISubscriptions.groupSubscriptionsByServiceName(sandboxSubscribedApis), errorForm))
-    }
-  }
-
+  
   def sellResellOrDistributeYourSoftware(sandboxAppId: ApplicationId): Action[AnyContent] = whenTeamMemberOnApp(sandboxAppId) { implicit request =>
     for {
       sellResellOrDistribute <- flowService.findSellResellOrDistribute(request.userSession)

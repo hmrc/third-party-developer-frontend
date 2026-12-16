@@ -84,8 +84,7 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
 
     given hc: HeaderCarrier = HeaderCarrier()
 
-    val confirmApisView: ConfirmApisView                                       = app.injector.instanceOf[ConfirmApisView]
-    val turnOffApisMasterView: TurnOffApisMasterView                           = app.injector.instanceOf[TurnOffApisMasterView]
+    val chooseApisView: ChooseApisView                                         = app.injector.instanceOf[ChooseApisView]
     val sellResellOrDistributeSoftwareView: SellResellOrDistributeSoftwareView = app.injector.instanceOf[SellResellOrDistributeSoftwareView]
     val weWillCheckYourAnswersView: WeWillCheckYourAnswersView                 = app.injector.instanceOf[WeWillCheckYourAnswersView]
     val beforeYouStartView: BeforeYouStartView                                 = app.injector.instanceOf[BeforeYouStartView]
@@ -101,8 +100,7 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
       UpliftJourneyServiceMock.aMock,
       mcc,
       cookieSigner,
-      confirmApisView,
-      turnOffApisMasterView,
+      chooseApisView,
       ApmConnectorMock.aMock,
       GPCFlowServiceMock.aMock,
       sellResellOrDistributeSoftwareView,
@@ -206,106 +204,106 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
 
   "confirmApiSubscription" should {
 
-    "render the confirm apis view containing 1 upliftable api as there is only 1 upliftable api available to the application" in new Setup {
+//    "render the confirm apis view containing 1 upliftable api as there is only 1 upliftable api available to the application" in new Setup {
+//
+//      UpliftJourneyServiceMock.ApiSubscriptionData.thenReturns(Set("test-api-1 - 1.0"), false)
+//
+//      private val result = controller.confirmApiSubscriptionsPage(appId)(loggedInRequest.withCSRFToken)
+//
+//      status(result) shouldBe OK
+//
+//      contentAsString(result) should include("test-api-1 - 1.0")
+//    }
+//
+//    "render the confirm apis view without the 'Change my API subscriptions' link as there is only 1 upliftable api available to the application" in new Setup {
+//
+//      UpliftJourneyServiceMock.ApiSubscriptionData.thenReturns(Set("test-api-1 - 1.0"), false)
+//
+//      private val result = controller.confirmApiSubscriptionsPage(appId)(loggedInRequest.withCSRFToken)
+//
+//      status(result) shouldBe OK
+//
+//      contentAsString(result) should not include ("Change my API subscriptions")
+//    }
+//
+//    "render the confirm apis view with the 'Change my API subscriptions' link as there is more than 1 upliftable api available to the application" in new Setup {
+//
+//      UpliftJourneyServiceMock.ApiSubscriptionData.thenReturns(Set("test-api-context-1", "test-api-context-2"), true)
+//
+//      private val result = controller.confirmApiSubscriptionsPage(appId)(loggedInRequest.withCSRFToken)
+//
+//      status(result) shouldBe OK
+//
+//      contentAsString(result) should include("Change my API subscriptions")
+//    }
 
-      UpliftJourneyServiceMock.ApiSubscriptionData.thenReturns(Set("test-api-1 - 1.0"), false)
-
-      private val result = controller.confirmApiSubscriptionsPage(appId)(loggedInRequest.withCSRFToken)
-
-      status(result) shouldBe OK
-
-      contentAsString(result) should include("test-api-1 - 1.0")
-    }
-
-    "render the confirm apis view without the 'Change my API subscriptions' link as there is only 1 upliftable api available to the application" in new Setup {
-
-      UpliftJourneyServiceMock.ApiSubscriptionData.thenReturns(Set("test-api-1 - 1.0"), false)
-
-      private val result = controller.confirmApiSubscriptionsPage(appId)(loggedInRequest.withCSRFToken)
-
-      status(result) shouldBe OK
-
-      contentAsString(result) should not include ("Change my API subscriptions")
-    }
-
-    "render the confirm apis view with the 'Change my API subscriptions' link as there is more than 1 upliftable api available to the application" in new Setup {
-
-      UpliftJourneyServiceMock.ApiSubscriptionData.thenReturns(Set("test-api-context-1", "test-api-context-2"), true)
-
-      private val result = controller.confirmApiSubscriptionsPage(appId)(loggedInRequest.withCSRFToken)
-
-      status(result) shouldBe OK
-
-      contentAsString(result) should include("Change my API subscriptions")
-    }
-
-    "The selected apis are saved on the 'Turn off API subscriptions you don’t need' view and 'save and continue' clicked" in new Setup {
-
-      val apiIdentifiers: Set[ApiIdentifier] = Set(
-        ApiIdentifier(ApiContext("test-api-context-1"), ApiVersionNbr("1.0"))
-      )
-
-      UpliftJourneyServiceMock.ConfirmAndUplift.thenReturns(appId)
-
-      ApmConnectorMock.FetchUpliftableSubscriptions.willReturn(apiIdentifiers)
-      GPCFlowServiceMock.StoreApiSubscriptions.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, None))
-
-      private val result = controller.turnOffApisMasterAction(appId)(loggedInRequest.withCSRFToken.withFormUrlEncodedBody(
-        "test_api_context_1-1_0-subscribed" -> "true"
-      ).withMethod("POST"))
-
-      status(result) shouldBe SEE_OTHER
-      redirectLocation(result) shouldBe Some(s"/developer/applications/${appId}/confirm-subscriptions")
-    }
-
-    "An error screen is shown when all APIs are turned off on the 'Turn off API subscriptions you don’t need' view and 'save and continue' clicked" in new Setup {
-
-      ApmConnectorMock.FetchUpliftableSubscriptions.willReturn(Set(apiIdentifier1))
-
-      val testFlow: ApiSubscriptions = ApiSubscriptions(Map(apiIdentifier1 -> true))
-      GPCFlowServiceMock.FetchFlow.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, Some(testFlow)))
-      GPCFlowServiceMock.StoreApiSubscriptions.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, None))
-
-      private val result = controller.turnOffApisMasterAction(appId)(loggedInRequest.withCSRFToken.withFormUrlEncodedBody(
-        "test_api_context_1-1_0-subscribed" -> "false"
-      ).withMethod("POST"))
-
-      status(result) shouldBe OK
-      contentAsString(result) should include("You need at least 1 API subscription")
-    }
-
-    "The selected apis are saved when 'save and continue' clicked" in new Setup {
-      UpliftJourneyServiceMock.ConfirmAndUplift.thenReturns(appId)
-
-      private val result = controller.confirmApiSubscriptionsAction(appId)(loggedInRequest.withCSRFToken)
-
-      status(result) shouldBe SEE_OTHER
-      redirectLocation(result) shouldBe Some(s"/developer/submissions/application/${appId}/production-credentials-checklist")
-    }
-
-    "The selected apis are not save when 'save and continue' clicked but uplift fails" in new Setup {
-
-      UpliftJourneyServiceMock.ConfirmAndUplift.thenLeft("bang")
-
-      private val result = controller.confirmApiSubscriptionsAction(appId)(loggedInRequest.withCSRFToken)
-
-      status(result) shouldBe BAD_REQUEST
-    }
+//    "The selected apis are saved on the 'Turn off API subscriptions you don’t need' view and 'save and continue' clicked" in new Setup {
+//
+//      val apiIdentifiers: Set[ApiIdentifier] = Set(
+//        ApiIdentifier(ApiContext("test-api-context-1"), ApiVersionNbr("1.0"))
+//      )
+//
+//      UpliftJourneyServiceMock.ConfirmAndUplift.thenReturns(appId)
+//
+//      ApmConnectorMock.FetchUpliftableSubscriptions.willReturn(apiIdentifiers)
+//      GPCFlowServiceMock.StoreApiSubscriptions.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, None))
+//
+//      private val result = controller.turnOffApisMasterAction(appId)(loggedInRequest.withCSRFToken.withFormUrlEncodedBody(
+//        "test_api_context_1-1_0-subscribed" -> "true"
+//      ).withMethod("POST"))
+//
+//      status(result) shouldBe SEE_OTHER
+//      redirectLocation(result) shouldBe Some(s"/developer/applications/${appId}/confirm-subscriptions")
+//    }
+//
+//    "An error screen is shown when all APIs are turned off on the 'Turn off API subscriptions you don’t need' view and 'save and continue' clicked" in new Setup {
+//
+//      ApmConnectorMock.FetchUpliftableSubscriptions.willReturn(Set(apiIdentifier1))
+//
+//      val testFlow: ApiSubscriptions = ApiSubscriptions(Map(apiIdentifier1 -> Subscribed(true)))
+//      GPCFlowServiceMock.FetchFlow.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, Some(testFlow)))
+//      GPCFlowServiceMock.StoreApiSubscriptions.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, None))
+//
+//      private val result = controller.turnOffApisMasterAction(appId)(loggedInRequest.withCSRFToken.withFormUrlEncodedBody(
+//        "test_api_context_1-1_0-subscribed" -> "false"
+//      ).withMethod("POST"))
+//
+//      status(result) shouldBe OK
+//      contentAsString(result) should include("You need at least 1 API subscription")
+//    }
+//
+//    "The selected apis are saved when 'save and continue' clicked" in new Setup {
+//      UpliftJourneyServiceMock.ConfirmAndUplift.thenReturns(appId)
+//
+//      private val result = controller.confirmApiSubscriptionsAction(appId)(loggedInRequest.withCSRFToken)
+//
+//      status(result) shouldBe SEE_OTHER
+//      redirectLocation(result) shouldBe Some(s"/developer/submissions/application/${appId}/production-credentials-checklist")
+//    }
+//
+//    "The selected apis are not save when 'save and continue' clicked but uplift fails" in new Setup {
+//
+//      UpliftJourneyServiceMock.ConfirmAndUplift.thenLeft("bang")
+//
+//      private val result = controller.confirmApiSubscriptionsAction(appId)(loggedInRequest.withCSRFToken)
+//
+//      status(result) shouldBe BAD_REQUEST
+//    }
   }
 
-  "changeApiSubscriptions" should {
-
-    "initially render the 'change api subscrptions view'" in new Setup {
-      UpliftJourneyServiceMock.ChangeApiSubscriptions.thenReturns(sampleSubscriptions)
-
-      private val result = controller.turnOffApisMasterPage(appId)(loggedInRequest.withCSRFToken)
-
-      status(result) shouldBe OK
-
-      contentAsString(result) should include("Turn off API subscriptions you don’t need")
-    }
-
-  }
+//  "changeApiSubscriptions" should {
+//
+//    "initially render the 'change api subscrptions view'" in new Setup {
+//      UpliftJourneyServiceMock.ChangeApiSubscriptions.thenReturns(sampleSubscriptions)
+//
+//      private val result = controller.turnOffApisMasterPage(appId)(loggedInRequest.withCSRFToken)
+//
+//      status(result) shouldBe OK
+//
+//      contentAsString(result) should include("Turn off API subscriptions you don’t need")
+//    }
+//
+//  }
 
   "sellResellOrDistributeYourSoftware" should {
 
@@ -378,7 +376,7 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
       ).withMethod("POST"))
 
       status(result) shouldBe SEE_OTHER
-      redirectLocation(result) shouldBe Some(s"/developer/applications/${appId}/confirm-subscriptions")
+      redirectLocation(result) shouldBe Some(s"/developer/applications/${appId}/choose-subscriptions")
     }
 
     "store the answer 'No' from the 'sell resell or distribute your software view' and redirect to next page" in new Setup {
@@ -396,7 +394,7 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
       ).withMethod("POST"))
 
       status(result) shouldBe SEE_OTHER
-      redirectLocation(result) shouldBe Some(s"/developer/applications/${appId}/confirm-subscriptions")
+      redirectLocation(result) shouldBe Some(s"/developer/applications/${appId}/choose-subscriptions")
     }
 
     "store the answer 'Yes' from the 'sell resell or distribute your software view' and redirect to questionnaire when application is Production" in new Setup {

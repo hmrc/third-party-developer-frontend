@@ -71,7 +71,7 @@ class UpliftJourneyService @Inject() (
       for {
         flow                         <- flowService.fetchFlow(userSession)
         subscriptionFlow              = flow.apiSubscriptions.getOrElse(ApiSubscriptions())
-        apisSelectedInFlow            = subscriptionFlow.subscriptions.filter((k, v) => v.value).keys.toSet
+        apisSelectedInFlow            = subscriptionFlow.subscriptions.filter((_, v) => v.value).keys.toSet
         upliftableApiIds             <- apmConnector.fetchUpliftableSubscriptions(sandboxAppId)
         upliftableSubscriptions       = subscriptions.filter(s => upliftableApiIds.contains(s.apiIdentifier))
         subscriptionsWithFlowAdjusted = upliftableSubscriptions.map(s => s.copy(subscribed = apisSelectedInFlow.contains(s.apiIdentifier)))

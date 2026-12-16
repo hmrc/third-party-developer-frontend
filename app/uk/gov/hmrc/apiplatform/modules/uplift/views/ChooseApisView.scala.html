@@ -27,7 +27,6 @@
 @this(devMain: DevMainWithFormErrors, govukButton: GovukButton)
 @(
     applicationId: ApplicationId,
-    role: Collaborator.Role,
     subscriptions: List[APISubscriptions],  // TODO: This would be better as a play.api.data.Form
     errorForm: Form[DummySubscriptionsForm] // with errors handled in the form verification
 )(
@@ -68,7 +67,7 @@
       </p>
       <ul class="govuk-list govuk-list--bullet">
         @subscriptions.map { case apiSubscription =>
-          <li>@sub.apiHumanReadableAppName</li>
+          <li>@apiSubscription.apiHumanReadableAppName</li>
         }
       </ul>
       @helper.form(action = uk.gov.hmrc.apiplatform.modules.uplift.controllers.routes.UpliftJourneyController.chooseApiSubscriptionsAction(applicationId), Symbol("class") -> "form") {
