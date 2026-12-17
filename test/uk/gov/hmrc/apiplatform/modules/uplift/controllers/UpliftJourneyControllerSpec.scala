@@ -202,41 +202,35 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
     ApmConnectorMock.FetchAllApis.willReturn(singleApi)
   }
 
-  "confirmApiSubscription" should {
+  "chooseApiSubscriptions" should {
 
-//    "render the confirm apis view containing 1 upliftable api as there is only 1 upliftable api available to the application" in new Setup {
-//
-//      UpliftJourneyServiceMock.ApiSubscriptionData.thenReturns(Set("test-api-1 - 1.0"), false)
-//
-//      private val result = controller.confirmApiSubscriptionsPage(appId)(loggedInRequest.withCSRFToken)
-//
-//      status(result) shouldBe OK
-//
-//      contentAsString(result) should include("test-api-1 - 1.0")
-//    }
-//
-//    "render the confirm apis view without the 'Change my API subscriptions' link as there is only 1 upliftable api available to the application" in new Setup {
-//
-//      UpliftJourneyServiceMock.ApiSubscriptionData.thenReturns(Set("test-api-1 - 1.0"), false)
-//
-//      private val result = controller.confirmApiSubscriptionsPage(appId)(loggedInRequest.withCSRFToken)
-//
-//      status(result) shouldBe OK
-//
-//      contentAsString(result) should not include ("Change my API subscriptions")
-//    }
-//
-//    "render the confirm apis view with the 'Change my API subscriptions' link as there is more than 1 upliftable api available to the application" in new Setup {
-//
-//      UpliftJourneyServiceMock.ApiSubscriptionData.thenReturns(Set("test-api-context-1", "test-api-context-2"), true)
-//
-//      private val result = controller.confirmApiSubscriptionsPage(appId)(loggedInRequest.withCSRFToken)
-//
-//      status(result) shouldBe OK
-//
-//      contentAsString(result) should include("Change my API subscriptions")
-//    }
+    // with 0 subs
+    "initially render the 'choose api subscrptions view' with 0 subscriptions" in new Setup {
+      UpliftJourneyServiceMock.ChangeApiSubscriptions.thenReturns(List.empty)
 
+      private val result = controller.chooseApiSubscriptionsPage(appId)(loggedInRequest.withCSRFToken)
+
+      status(result) shouldBe OK
+      private val resultingPage = contentAsString(result)
+      resultingPage should include("Confirm which APIs you want to use")
+      resultingPage should include("We can’t load your API subscriptions at the moment.")
+    }
+
+    "initially render the 'choose api subscrptions view'" in new Setup {
+      UpliftJourneyServiceMock.ChangeApiSubscriptions.thenReturns(sampleSubscriptions)
+
+      private val result = controller.chooseApiSubscriptionsPage(appId)(loggedInRequest.withCSRFToken)
+
+      status(result) shouldBe OK
+      private val resultingPage = contentAsString(result)
+
+      resultingPage should include("Confirm which APIs you want to use")
+      resultingPage should include(appId.toString)
+    }
+
+    // with 2 subs ("test-api-context-1", "test-api-context-2")
+
+    // The selected apis are saved (copy form below)
 //    "The selected apis are saved on the 'Turn off API subscriptions you don’t need' view and 'save and continue' clicked" in new Setup {
 //
 //      val apiIdentifiers: Set[ApiIdentifier] = Set(
@@ -256,6 +250,8 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
 //      redirectLocation(result) shouldBe Some(s"/developer/applications/${appId}/confirm-subscriptions")
 //    }
 //
+
+
 //    "An error screen is shown when all APIs are turned off on the 'Turn off API subscriptions you don’t need' view and 'save and continue' clicked" in new Setup {
 //
 //      ApmConnectorMock.FetchUpliftableSubscriptions.willReturn(Set(apiIdentifier1))
@@ -291,19 +287,6 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
 //    }
   }
 
-//  "changeApiSubscriptions" should {
-//
-//    "initially render the 'change api subscrptions view'" in new Setup {
-//      UpliftJourneyServiceMock.ChangeApiSubscriptions.thenReturns(sampleSubscriptions)
-//
-//      private val result = controller.turnOffApisMasterPage(appId)(loggedInRequest.withCSRFToken)
-//
-//      status(result) shouldBe OK
-//
-//      contentAsString(result) should include("Turn off API subscriptions you don’t need")
-//    }
-//
-//  }
 
   "sellResellOrDistributeYourSoftware" should {
 
