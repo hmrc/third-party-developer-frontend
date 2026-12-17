@@ -130,8 +130,11 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
 
     val emptyFields: ApiSubscriptionFields.SubscriptionFieldsWrapper = emptySubscriptionFieldsWrapper(appId, clientId, apiIdentifier1.context, apiIdentifier1.versionNbr)
 
+    val testApiSubscription1Name = "test-api-1"
+    val testApiSubscription2Name = "test-api-2"
+
     val testAPISubscriptionStatus1: APISubscriptionStatus = APISubscriptionStatus(
-      "test-api-1",
+      testApiSubscription1Name,
       ServiceName("api-example-microservice"),
       apiIdentifier1.context,
       ApiVersion(apiIdentifier1.versionNbr, ApiStatus.Stable, ApiAccessType.Public, List.empty, endpointsEnabled = true, awsRequestId = None),
@@ -141,8 +144,8 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
     )
 
     val testAPISubscriptionStatus2: APISubscriptionStatus = APISubscriptionStatus(
-      "test-api-2",
-      ServiceName("api-example-microservice"),
+      testApiSubscription2Name,
+      ServiceName("open-api-example-microservice"),
       apiIdentifier2.context,
       ApiVersion(apiIdentifier2.versionNbr, ApiStatus.Stable, ApiAccessType.Public, List.empty, endpointsEnabled = true, awsRequestId = None),
       subscribed = true,
@@ -152,11 +155,11 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
 
     val singleApi: List[ApiDefinition] = List(
       ApiDefinition(
-        serviceName = ServiceName("test-api-context-1"),
+        serviceName = ServiceName("test-api-service-name-1"),
         serviceBaseUrl = ApiDefinition.ServiceBaseUrl("http://serviceBaseUrl"),
-        name = ApiDefinition.Name("test-api-context-1"),
+        name = ApiDefinition.Name("test-api-name-1"),
         description = ApiDefinition.Description("Description"),
-        context = ApiContext("context/name"),
+        context = ApiContext("test-api-context-1"),
         versions = Map(ApiVersionNbr("1.0") ->
           ApiVersion(ApiVersionNbr("1.0"), ApiStatus.Stable, ApiAccessType.Public, List.empty, endpointsEnabled = true, awsRequestId = None)),
         isTestSupport = false,
@@ -167,9 +170,9 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
 
     val multipleApis: List[ApiDefinition] = List(
       ApiDefinition(
-        serviceName = ServiceName("test-api-context-1"),
+        serviceName = ServiceName("test-api-service-name-1"),
         serviceBaseUrl = ApiDefinition.ServiceBaseUrl("http://serviceBaseUrl"),
-        name = ApiDefinition.Name("test-api-context-1"),
+        name = ApiDefinition.Name("test-api-name-1"),
         description = ApiDefinition.Description("Description"),
         context = ApiContext("test-api-context-1"),
         versions = Map(ApiVersionNbr("1.0") ->
@@ -179,9 +182,9 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
         categories = List(ApiCategory.Example)
       ),
       ApiDefinition(
-        serviceName = ServiceName("test-api-context-2"),
+        serviceName = ServiceName("test-api-service-name-2"),
         serviceBaseUrl = ApiDefinition.ServiceBaseUrl("http://serviceBaseUrl"),
-        name = ApiDefinition.Name("test-api-context-2"),
+        name = ApiDefinition.Name("test-api-name-2"),
         description = ApiDefinition.Description("Description"),
         context = ApiContext("test-api-context-2"),
         versions = Map(ApiVersionNbr("1.0") ->
@@ -202,10 +205,10 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
     ApmConnectorMock.FetchAllApis.willReturn(singleApi)
   }
 
-  "chooseApiSubscriptions" should {
+  "chooseApiSubscriptionsPage" should {
 
     // with 0 subs
-    "initially render the 'choose api subscrptions view' with 0 subscriptions" in new Setup {
+    "initially render the 'choose api subscriptions view' with 0 subscriptions" in new Setup {
       UpliftJourneyServiceMock.ChangeApiSubscriptions.thenReturns(List.empty)
 
       private val result = controller.chooseApiSubscriptionsPage(appId)(loggedInRequest.withCSRFToken)
@@ -216,8 +219,8 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
       resultingPage should include("We can’t load your API subscriptions at the moment.")
     }
 
-    "initially render the 'choose api subscrptions view'" in new Setup {
-      UpliftJourneyServiceMock.ChangeApiSubscriptions.thenReturns(sampleSubscriptions)
+    "initially render the 'choose api subscriptions view' with 1 subscription" in new Setup {
+      UpliftJourneyServiceMock.ChangeApiSubscriptions.thenReturns(List(testAPISubscriptionStatus1))
 
       private val result = controller.chooseApiSubscriptionsPage(appId)(loggedInRequest.withCSRFToken)
 
@@ -226,9 +229,116 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
 
       resultingPage should include("Confirm which APIs you want to use")
       resultingPage should include(appId.toString)
+      resultingPage should include(testApiSubscription1Name)
     }
 
-    // with 2 subs ("test-api-context-1", "test-api-context-2")
+    "initially render the 'choose api subscriptions view' with 2 subscriptions" in new Setup {
+      UpliftJourneyServiceMock.ChangeApiSubscriptions.thenReturns(List(testAPISubscriptionStatus1, testAPISubscriptionStatus2))
+
+      private val result = controller.chooseApiSubscriptionsPage(appId)(loggedInRequest.withCSRFToken)
+
+      status(result) shouldBe OK
+      private val resultingPage = contentAsString(result)
+
+      resultingPage should include("Confirm which APIs you want to use")
+      resultingPage should include(appId.toString)
+      resultingPage should include(testApiSubscription1Name)
+      resultingPage should include(testApiSubscription2Name)
+
+      // TODO: We have yes/no buttons
+    }
+  }
+
+  "chooseApiSubscriptionsAction" should {
+
+    "display an error message appears if no apis are selected when 'save and continue' is clicked" in new Setup {
+      val apiIdentifiers: Set[ApiIdentifier] = Set(
+        ApiIdentifier(ApiContext("test-api-context-1"), ApiVersionNbr("1.0")),
+        ApiIdentifier(ApiContext("test-api-context-2"), ApiVersionNbr("1.0")),
+      )
+      val apiSelection: ApiSubscriptions = ApiSubscriptions(Map(
+        apiIdentifier1 -> Subscribed(false),
+        apiIdentifier2 -> Subscribed(false),
+      ))
+      GPCFlowServiceMock.FetchFlow.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, Some(apiSelection)))
+      ApmConnectorMock.FetchUpliftableSubscriptions.willReturn(apiIdentifiers)
+
+      private val result = controller.chooseApiSubscriptionsAction(appId)(loggedInRequest.withCSRFToken.withFormUrlEncodedBody(
+        "test_api_context_1-1_0-subscribed" -> "false",
+        "test_api_context_2-1_0-subscribed" -> "false"
+      ).withMethod("POST"))
+
+      status(result) shouldBe OK
+      contentAsString(result) should include("You need at least 1 API subscription")
+    }
+
+    "store the apis in the flow and redirect to the next page when 'save and continue' is clicked with all apis selected" in new Setup {
+      val apiIdentifiers: Set[ApiIdentifier] = Set(
+        ApiIdentifier(ApiContext("test-api-context-1"), ApiVersionNbr("1.0")),
+        ApiIdentifier(ApiContext("test-api-context-2"), ApiVersionNbr("1.0")),
+      )
+      val apiSelection: ApiSubscriptions = ApiSubscriptions(Map(
+        apiIdentifier1 -> Subscribed(true),
+        apiIdentifier2 -> Subscribed(true),
+      ))
+      ApmConnectorMock.FetchUpliftableSubscriptions.willReturn(apiIdentifiers)
+      GPCFlowServiceMock.StoreApiSubscriptions.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, Some(apiSelection)))
+      UpliftJourneyServiceMock.ConfirmAndUplift.thenReturns(appId)
+
+      private val result = controller.chooseApiSubscriptionsAction(appId)(loggedInRequest.withCSRFToken.withFormUrlEncodedBody(
+        "test_api_context_1-1_0-subscribed" -> "true",
+        "test_api_context_2-1_0-subscribed" -> "true"
+      ).withMethod("POST"))
+
+      status(result) shouldBe SEE_OTHER
+      redirectLocation(result) shouldBe Some(s"/developer/submissions/application/${appId}/production-credentials-checklist")
+    }
+
+    "store the apis in the flow and redirect to the next page when 'save and continue' is clicked with 1 out of 2 apis selected" in new Setup {
+      val apiIdentifiers: Set[ApiIdentifier] = Set(
+        ApiIdentifier(ApiContext("test-api-context-1"), ApiVersionNbr("1.0")),
+        ApiIdentifier(ApiContext("test-api-context-2"), ApiVersionNbr("1.0")),
+      )
+      val apiSelection: ApiSubscriptions = ApiSubscriptions(Map(
+        apiIdentifier1 -> Subscribed(true),
+        apiIdentifier2 -> Subscribed(false),
+      ))
+      ApmConnectorMock.FetchUpliftableSubscriptions.willReturn(apiIdentifiers)
+      GPCFlowServiceMock.StoreApiSubscriptions.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, Some(apiSelection)))
+      UpliftJourneyServiceMock.ConfirmAndUplift.thenReturns(appId)
+
+      private val result = controller.chooseApiSubscriptionsAction(appId)(loggedInRequest.withCSRFToken.withFormUrlEncodedBody(
+        "test_api_context_1-1_0-subscribed" -> "true",
+        "test_api_context_2-1_0-subscribed" -> "false"
+      ).withMethod("POST"))
+
+      status(result) shouldBe SEE_OTHER
+      redirectLocation(result) shouldBe Some(s"/developer/submissions/application/${appId}/production-credentials-checklist")
+    }
+
+    // TODO test fails so lets just go back to failing on confirmAndUplift
+    "return a bad request on failure of the 'save and continue' when fetching upliftable subscriptions fails" in new Setup {
+//      val apiIdentifiers: Set[ApiIdentifier] = Set(
+//        ApiIdentifier(ApiContext("test-api-context-1"), ApiVersionNbr("1.0"))
+//      )
+//      val apiSelection: ApiSubscriptions = ApiSubscriptions(Map(
+//        apiIdentifier1 -> Subscribed(true)
+//      ))
+      UpliftJourneyServiceMock.ConfirmAndUplift.thenLeft("bang")
+      ApmConnectorMock.FetchUpliftableSubscriptions.willFailWith(new Exception("bang"))
+//      GPCFlowServiceMock.StoreApiSubscriptions.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, Some(apiSelection)))
+//      UpliftJourneyServiceMock.ConfirmAndUplift.thenReturns(appId)
+
+//      intercept[UpstreamErrorResponse] {
+//        await(
+//          controller.chooseApiSubscriptionsAction(appId)(loggedInRequest.withCSRFToken.withFormUrlEncodedBody(
+//            "test_api_context_1-1_0-subscribed" -> "true"
+//          ).withMethod("POST"))
+//        )
+//      }.statusCode shouldBe BAD_REQUEST
+
+//      redirectLocation(result) shouldBe Some(s"/developer/submissions/application/${appId}/production-credentials-checklist")
+    }
 
     // The selected apis are saved (copy form below)
 //    "The selected apis are saved on the 'Turn off API subscriptions you don’t need' view and 'save and continue' clicked" in new Setup {

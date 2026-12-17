@@ -467,8 +467,6 @@ abstract class EndpointScenarioSpec extends AsyncHmrcSpec with GuiceOneAppPerSui
       case Endpoint("POST", "/developer/applications/:id/api-metadata/:context/:version/fields/:fieldName", _) =>
         Redirect(s"/developer/applications/$applicationId/api-metadata")
       case Endpoint("POST", "/developer/no-applications", _)                                                   => Redirect(s"/developer/no-applications-start")
-      case Endpoint("POST", "/developer/applications/:id/confirm-subscriptions", _)                            =>
-        Redirect(s"/developer/submissions/application/$applicationId/production-credentials-checklist")
       case Endpoint("POST", "/developer/applications/:id/choose-subscriptions", _)                             =>
         Redirect(s"/developer/submissions/application/$applicationId/production-credentials-checklist")
       case Endpoint("POST", "/developer/applications/:id/change-api-subscriptions", _)                         => Redirect(s"/developer/applications/${applicationId}/confirm-subscriptions")
