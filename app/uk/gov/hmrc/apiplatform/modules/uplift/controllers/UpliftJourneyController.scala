@@ -256,6 +256,6 @@ object DummySubscriptionsForm {
     mapping(
       "hasNonExampleSubscription" -> boolean
     )(DummySubscriptionsForm.apply)(d => Some(d.hasNonExampleSubscription))
-      .verifying("error.turnoffapis.requires.at.least.one", x => x.hasNonExampleSubscription)
+      .verifying("error.chooseapis.requires.at.least.one", x => x.hasNonExampleSubscription)
   )
 }
