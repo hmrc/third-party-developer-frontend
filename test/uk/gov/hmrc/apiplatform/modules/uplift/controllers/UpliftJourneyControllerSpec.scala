@@ -207,7 +207,6 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
 
   "chooseApiSubscriptionsPage" should {
 
-    // with 0 subs
     "initially render the 'choose api subscriptions view' with 0 subscriptions" in new Setup {
       UpliftJourneyServiceMock.ChangeApiSubscriptionsToMatchFlow.thenReturns(List.empty)
 
@@ -244,8 +243,6 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
       resultingPage should include(appId.toString)
       resultingPage should include(testApiSubscription1Name)
       resultingPage should include(testApiSubscription2Name)
-
-      // TODO: We have yes/no buttons
     }
   }
 
