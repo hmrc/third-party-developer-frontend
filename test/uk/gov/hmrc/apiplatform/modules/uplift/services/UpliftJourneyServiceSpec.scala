@@ -84,6 +84,8 @@ class UpliftJourneyServiceSpec
 
     val apiIdentifier1 = ApiIdentifier(ApiContext("test-api-context-1"), ApiVersionNbr("1.0"))
     val apiIdentifier2 = ApiIdentifier(ApiContext("test-api-context-2"), ApiVersionNbr("1.0"))
+    val apiIdentifier3 = ApiIdentifier(ApiContext("test-api-context-3"), ApiVersionNbr("1.0"))
+    val apiIdentifier4 = ApiIdentifier(ApiContext("test-api-context-4"), ApiVersionNbr("1.0"))
 
     val emptyFields = emptySubscriptionFieldsWrapper(appId, clientId, apiIdentifier1.context, apiIdentifier1.versionNbr)
 
@@ -111,7 +113,17 @@ class UpliftJourneyServiceSpec
       "test-api-3",
       ServiceName("api-example-microservice"),
       ApiContext("test-api-context-3"),
-      ApiVersion(apiIdentifier2.versionNbr, ApiStatus.Stable, ApiAccessType.Public, List.empty, endpointsEnabled = true, awsRequestId = None),
+      ApiVersion(apiIdentifier3.versionNbr, ApiStatus.Stable, ApiAccessType.Public, List.empty, endpointsEnabled = true, awsRequestId = None),
+      subscribed = true,
+      requiresTrust = false,
+      fields = emptyFields
+    )
+
+    val testAPISubscriptionStatus4 = APISubscriptionStatus(
+      "test-api-4",
+      ServiceName("api-example-microservice"),
+      ApiContext("test-api-context-4"),
+      ApiVersion(apiIdentifier4.versionNbr, ApiStatus.Stable, ApiAccessType.Public, List.empty, endpointsEnabled = true, awsRequestId = None),
       subscribed = true,
       requiresTrust = false,
       fields = emptyFields
@@ -169,8 +181,8 @@ class UpliftJourneyServiceSpec
     val aResponsibleIndividual      = ResponsibleIndividual(FullName("test full name"), "test email address".toLaxEmail)
     val sellResellOrDistribute      = SellResellOrDistribute("Yes")
     val doNotSellResellOrDistribute = SellResellOrDistribute("No")
-    val aListOfSubscriptions        = ApiSubscriptions(toIdentifiers(multipleApis).map(id => id -> true).toMap)
-    val aSingleSubscriptions        = ApiSubscriptions(toIdentifiers(singleApi).map(id => id -> true).toMap)
+    val aListOfSubscriptions        = ApiSubscriptions(toIdentifiers(multipleApis).map(id => id -> Subscribed(true)).toMap)
+    val aSingleSubscriptions        = ApiSubscriptions(toIdentifiers(singleApi).map(id => id -> Subscribed(true)).toMap)
   }
 
   "confirmAndUplift" should {
@@ -209,6 +221,82 @@ class UpliftJourneyServiceSpec
       private val result = await(underTest.confirmAndUplift(sandboxAppId, session))
 
       result.left.value shouldBe "No apis found to subscribe to"
+    }
+  }
+
+  "changeApiSubscriptionsToMatchFlow" should {
+
+    "show default API subscription choices as false when there are no APIs chosen in the flow" in new Setup {
+      val apiIdentifiers: Set[ApiIdentifier]        = Set(
+        ApiIdentifier(ApiContext("test-api-context-1"), ApiVersionNbr("1.0")),
+        ApiIdentifier(ApiContext("test-api-context-2"), ApiVersionNbr("1.0")),
+        ApiIdentifier(ApiContext("test-api-context-3"), ApiVersionNbr("1.0")) // this API was not subscribed in the sandbox app
+      )
+      val selectedApis: List[APISubscriptionStatus] = List(
+        testAPISubscriptionStatus1.copy(subscribed = false),
+        testAPISubscriptionStatus2.copy(subscribed = true)
+      )
+      GPCFlowServiceMock.FetchFlow.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, None))
+      ApmConnectorMock.FetchUpliftableSubscriptions.willReturn(apiIdentifiers)
+
+      val result = await(underTest.changeApiSubscriptionsToMatchFlow(sandboxAppId, session, selectedApis))
+
+      result shouldBe List(
+        testAPISubscriptionStatus1.copy(subscribed = false),
+        testAPISubscriptionStatus2.copy(subscribed = false)
+      )
+    }
+
+    "show API subscription choices from the flow" in new Setup {
+      val apiIdentifiers: Set[ApiIdentifier]        = Set(
+        ApiIdentifier(ApiContext("test-api-context-1"), ApiVersionNbr("1.0")),
+        ApiIdentifier(ApiContext("test-api-context-2"), ApiVersionNbr("1.0")),
+        ApiIdentifier(ApiContext("test-api-context-3"), ApiVersionNbr("1.0")),
+        ApiIdentifier(ApiContext("test-api-context-4"), ApiVersionNbr("1.0")),
+        ApiIdentifier(ApiContext("test-api-context-5"), ApiVersionNbr("1.0")) // this API was not subscribed in the sandbox app
+      )
+      val selectedApis: List[APISubscriptionStatus] = List(
+        testAPISubscriptionStatus1.copy(subscribed = false),
+        testAPISubscriptionStatus2.copy(subscribed = false),
+        testAPISubscriptionStatus3.copy(subscribed = true),
+        testAPISubscriptionStatus4.copy(subscribed = true)
+      )
+      val apisInFlow: ApiSubscriptions              = ApiSubscriptions(Map(
+        apiIdentifier1 -> Subscribed(false),
+        apiIdentifier2 -> Subscribed(true),
+        apiIdentifier3 -> Subscribed(false),
+        apiIdentifier4 -> Subscribed(true)
+      ))
+      GPCFlowServiceMock.FetchFlow.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, Some(apisInFlow)))
+      ApmConnectorMock.FetchUpliftableSubscriptions.willReturn(apiIdentifiers)
+
+      val result = await(underTest.changeApiSubscriptionsToMatchFlow(sandboxAppId, session, selectedApis))
+
+      result shouldBe List(
+        testAPISubscriptionStatus1.copy(subscribed = false),
+        testAPISubscriptionStatus2.copy(subscribed = true),
+        testAPISubscriptionStatus3.copy(subscribed = false),
+        testAPISubscriptionStatus4.copy(subscribed = true)
+      )
+    }
+  }
+
+  "storeDefaultSubscriptionsInFlow" should {
+    "default all API selections to false" in new Setup {
+      val apiIdentifiers: Set[ApiIdentifier] = Set(
+        ApiIdentifier(ApiContext("test-api-context-1"), ApiVersionNbr("1.0")),
+        ApiIdentifier(ApiContext("test-api-context-2"), ApiVersionNbr("1.0"))
+      )
+      val apisInFlow: ApiSubscriptions       = ApiSubscriptions(Map(
+        apiIdentifier1 -> Subscribed(false),
+        apiIdentifier2 -> Subscribed(false)
+      ))
+      ApmConnectorMock.FetchUpliftableSubscriptions.willReturn(apiIdentifiers)
+      GPCFlowServiceMock.StoreApiSubscriptions.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, Some(apisInFlow)))
+
+      val result = await(underTest.storeDefaultSubscriptionsInFlow(sandboxAppId, session))
+
+      result shouldBe apisInFlow
     }
   }
 

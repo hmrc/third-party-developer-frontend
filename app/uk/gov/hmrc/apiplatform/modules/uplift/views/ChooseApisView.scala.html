@@ -27,9 +27,8 @@
 @this(devMain: DevMainWithFormErrors, govukButton: GovukButton)
 @(
     applicationId: ApplicationId,
-    role: Collaborator.Role,
-    subscriptions: List[APISubscriptions],
-    errorForm: Form[DummySubscriptionsForm]
+    subscriptions: List[APISubscriptions],  // TODO: This would be better as a play.api.data.Form
+    errorForm: Form[DummySubscriptionsForm] // with errors handled in the form verification
 )(
     implicit request: play.api.mvc.Request[Any],
     loggedIn: UserSession,
@@ -37,7 +36,9 @@
     applicationConfig: ApplicationConfig
 )
 
-@pageHeading = @{ "Turn off API subscriptions you don’t need" }
+@pageHeading = @{ "Confirm which APIs you want to use" }
+@pageWarning = @{ "If you subscribe to APIs your software does not use, you will not get production credentials." }
+@pageParagraph = @{ "Your software will subscribe to APIs which access secure data and require authentication, these are:" }
 @displayableSectionId(apiSub: APISubscriptions) = @{subscriptions.indexOf(apiSub)+1}
 
 @devMain(
@@ -47,24 +48,60 @@
   back = BackButtonWithJavaScript,
   developerSession = Some(loggedIn)
 ) {
+  <h1 class="govuk-heading-l">@pageHeading</h1>
   @subscriptions match {
     case Nil => {
-      <h1 class="govuk-heading-l">@pageHeading</h1>
-
       <div class="govuk-inset-text">We can’t load your API subscriptions at the moment. 
       </div>
     }
+    case sub :: Nil =>  {
+      <div class="govuk-warning-text">
+        <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
+        <strong class="govuk-warning-text__text">
+            <span class="govuk-warning-text__assistive">Warning</span>
+            @pageWarning
+        </strong>
+      </div>
+      <p class="govuk-body">
+        @pageParagraph
+      </p>
+      <ul class="govuk-list govuk-list--bullet">
+        @subscriptions.map { case apiSubscription =>
+          <li>@apiSubscription.apiHumanReadableAppName</li>
+        }
+      </ul>
+      @helper.form(action = uk.gov.hmrc.apiplatform.modules.uplift.controllers.routes.UpliftJourneyController.chooseApiSubscriptionsAction(applicationId), Symbol("class") -> "form") {
+        @helper.CSRF.formField
+        <div class="govuk-button-group">
+            @govukButton(Button(
+              id = Some("submit"),
+              content = Text("Save and continue"),
+              inputType = Some("submit"),
+              preventDoubleClick = Some(true)
+            ))
+        </div>
+      }
+    }
     case _ => {
-      @helper.form(action = uk.gov.hmrc.apiplatform.modules.uplift.controllers.routes.UpliftJourneyController.saveApiSubscriptionsSubmit(applicationId), Symbol("class") -> "form") {
+      @helper.form(action = uk.gov.hmrc.apiplatform.modules.uplift.controllers.routes.UpliftJourneyController.chooseApiSubscriptionsAction(applicationId), Symbol("class") -> "form") {
         @helper.CSRF.formField
         <div class="form-group @if(errorForm.errors("apiSubscriptions").nonEmpty){form-group-error}">
-          <h1 class="govuk-heading-l">@pageHeading</h1>
+          <div class="govuk-warning-text">
+            <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
+            <strong class="govuk-warning-text__text">
+                <span class="govuk-warning-text__assistive">Warning</span>
+                @pageWarning
+            </strong>
+          </div>
+      <p class="govuk-body">
+        @pageParagraph
+      </p>
 
           @fieldError(errorForm.errors, "apiSubscriptions", true)
           
           <div class="govuk-accordion" data-module="govuk-accordion" id="accordion-default">
             @subscriptions.map { case apiSubscription =>
-              <div class="govuk-accordion__section" id="@apiSubscription.apiServiceName-accordion-heading">
+              <div class="govuk-accordion__section govuk-accordion__section--expanded" id="@apiSubscription.apiServiceName-accordion-heading">
                 <div class="govuk-accordion__section-header">
                   <h2 class="govuk-accordion__section-heading">
                     <span class="govuk-accordion__section-button" id="accordion-default-heading-@displayableSectionId(apiSubscription)">
@@ -130,13 +167,8 @@
         </div>
 
         <div class="govuk-button-group">
-          @govukButton(Button(
-            id = Some("submit"),
-            content = Text("Save and continue"),
-            inputType = Some("submit"),
-            preventDoubleClick = Some(true)
-          ))
-          <a href="@uk.gov.hmrc.apiplatform.modules.uplift.controllers.routes.UpliftJourneyController.confirmApiSubscriptionsPage(applicationId)" class="govuk-link">
+          <button id="submit" class="govuk-button" data-module="govuk-button" type="submit">Save and continue</button>
+          <a href="@uk.gov.hmrc.apiplatform.modules.uplift.controllers.routes.UpliftJourneyController.chooseApiSubscriptionsPage(applicationId)" class="govuk-link">
             Cancel
           </a>
         </div>
