@@ -61,7 +61,7 @@ class UpliftJourneyService @Inject() (
     )
       .value
 
-  def changeApiSubscriptions(
+  def changeApiSubscriptionsToMatchFlow(
       sandboxAppId: ApplicationId,
       userSession: UserSession,
       subscriptions: List[APISubscriptionStatus]

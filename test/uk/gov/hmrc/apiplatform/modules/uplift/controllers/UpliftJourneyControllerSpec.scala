@@ -209,7 +209,7 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
 
     // with 0 subs
     "initially render the 'choose api subscriptions view' with 0 subscriptions" in new Setup {
-      UpliftJourneyServiceMock.ChangeApiSubscriptions.thenReturns(List.empty)
+      UpliftJourneyServiceMock.ChangeApiSubscriptionsToMatchFlow.thenReturns(List.empty)
 
       private val result = controller.chooseApiSubscriptionsPage(appId)(loggedInRequest.withCSRFToken)
 
@@ -220,7 +220,7 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
     }
 
     "initially render the 'choose api subscriptions view' with 1 subscription" in new Setup {
-      UpliftJourneyServiceMock.ChangeApiSubscriptions.thenReturns(List(testAPISubscriptionStatus1))
+      UpliftJourneyServiceMock.ChangeApiSubscriptionsToMatchFlow.thenReturns(List(testAPISubscriptionStatus1))
 
       private val result = controller.chooseApiSubscriptionsPage(appId)(loggedInRequest.withCSRFToken)
 
@@ -233,7 +233,7 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
     }
 
     "initially render the 'choose api subscriptions view' with 2 subscriptions" in new Setup {
-      UpliftJourneyServiceMock.ChangeApiSubscriptions.thenReturns(List(testAPISubscriptionStatus1, testAPISubscriptionStatus2))
+      UpliftJourneyServiceMock.ChangeApiSubscriptionsToMatchFlow.thenReturns(List(testAPISubscriptionStatus1, testAPISubscriptionStatus2))
 
       private val result = controller.chooseApiSubscriptionsPage(appId)(loggedInRequest.withCSRFToken)
 

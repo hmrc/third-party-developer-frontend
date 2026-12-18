@@ -104,7 +104,7 @@ class UpliftJourneyController @Inject() (
 
   def chooseApiSubscriptionsPage(sandboxAppId: ApplicationId): Action[AnyContent] = whenTeamMemberOnApp(sandboxAppId) { implicit request =>
     for {
-      updatedSubscriptions <- upliftJourneyService.changeApiSubscriptions(sandboxAppId, request.userSession, request.subscriptions)
+      updatedSubscriptions <- upliftJourneyService.changeApiSubscriptionsToMatchFlow(sandboxAppId, request.userSession, request.subscriptions)
     } yield Ok(chooseApisView(sandboxAppId, APISubscriptions.groupSubscriptionsByServiceName(updatedSubscriptions), DummySubscriptionsForm.form))
   }
 
