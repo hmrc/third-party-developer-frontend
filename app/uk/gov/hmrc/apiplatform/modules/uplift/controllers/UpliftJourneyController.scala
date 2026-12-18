@@ -154,7 +154,7 @@ class UpliftJourneyController @Inject() (
       } yield Ok(chooseApisView(sandboxAppId, APISubscriptions.groupSubscriptionsByServiceName(sandboxSubscribedApis), errorForm))
     }
   }
-  
+
   def sellResellOrDistributeYourSoftware(sandboxAppId: ApplicationId): Action[AnyContent] = whenTeamMemberOnApp(sandboxAppId) { implicit request =>
     for {
       sellResellOrDistribute <- flowService.findSellResellOrDistribute(request.userSession)

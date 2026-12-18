@@ -73,6 +73,9 @@ object EndpointScenarioSpec {
   }
 }
 
+/** This spec checks that the routes respond as expected. It is subclasses by a number of NewJourneyXXX specs which have variations for different environments, user types and app
+  * statuses. As well as checking responses, this suite of tests ensures that the routes are properly authorised for the user type.
+  */
 abstract class EndpointScenarioSpec extends AsyncHmrcSpec with GuiceOneAppPerSuite with Writeables
     with MockConnectors
     with HasApplication
@@ -366,7 +369,7 @@ abstract class EndpointScenarioSpec extends AsyncHmrcSpec with GuiceOneAppPerSui
       case Endpoint("POST", "/developer/applications/:id/api-metadata/:context/:version/fields/:fieldName", _) =>
         Map(apiFieldName.value -> apiFieldValue.toString)
       case Endpoint("POST", "/developer/no-applications", _)                                                   => Map("choice" -> "use-apis")
-      case Endpoint("POST", "/developer/applications/:id/change-api-subscriptions", _)                         => Map("ctx-1_0-subscribed" -> "true")
+      case Endpoint("POST", "/developer/applications/:id/choose-subscriptions", _)                             => Map("ctx-1_0-subscribed" -> "true")
       case Endpoint("POST", "/developer/applications/:id/sell-resell-or-distribute-your-software", _)          => Map("answer" -> "yes")
       case Endpoint("POST", "/developer/applications/:id/request-check", _)                                    => Map(
           "apiSubscriptionsComplete"              -> "true",
@@ -469,7 +472,6 @@ abstract class EndpointScenarioSpec extends AsyncHmrcSpec with GuiceOneAppPerSui
       case Endpoint("POST", "/developer/no-applications", _)                                                   => Redirect(s"/developer/no-applications-start")
       case Endpoint("POST", "/developer/applications/:id/choose-subscriptions", _)                             =>
         Redirect(s"/developer/submissions/application/$applicationId/production-credentials-checklist")
-      case Endpoint("POST", "/developer/applications/:id/change-api-subscriptions", _)                         => Redirect(s"/developer/applications/${applicationId}/confirm-subscriptions")
       case Endpoint("POST", "/developer/applications/:id/sell-resell-or-distribute-your-software", _)          =>
         Redirect(s"/developer/applications/$applicationId/choose-subscriptions")
       case Endpoint("POST", "/developer/applications/:id/change-subscription", _)                              => Redirect(s"/developer/applications/${applicationId}/manage")

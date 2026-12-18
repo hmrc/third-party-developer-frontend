@@ -16,6 +16,9 @@
 
 package uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.endpointauth
 
+/** This spec checks that certain routes have different responses to Administrator users compared to Developer users. It is specifically for Sandbox apps, which are always in
+  * Production status. It is used mainly to test for error conditions
+  */
 class NewJourneyAdminUserProdStatusSandboxEndpointScenarioSpec extends EndpointScenarioSpec
     with IsNewJourneyStandardApplicationWithoutSubmission
     with UserIsAdmin

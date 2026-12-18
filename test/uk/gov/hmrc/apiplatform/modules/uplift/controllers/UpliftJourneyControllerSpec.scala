@@ -254,11 +254,11 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
     "display an error message appears if no apis are selected when 'save and continue' is clicked" in new Setup {
       val apiIdentifiers: Set[ApiIdentifier] = Set(
         ApiIdentifier(ApiContext("test-api-context-1"), ApiVersionNbr("1.0")),
-        ApiIdentifier(ApiContext("test-api-context-2"), ApiVersionNbr("1.0")),
+        ApiIdentifier(ApiContext("test-api-context-2"), ApiVersionNbr("1.0"))
       )
-      val apiSelection: ApiSubscriptions = ApiSubscriptions(Map(
+      val apiSelection: ApiSubscriptions     = ApiSubscriptions(Map(
         apiIdentifier1 -> Subscribed(false),
-        apiIdentifier2 -> Subscribed(false),
+        apiIdentifier2 -> Subscribed(false)
       ))
       GPCFlowServiceMock.FetchFlow.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, Some(apiSelection)))
       ApmConnectorMock.FetchUpliftableSubscriptions.willReturn(apiIdentifiers)
@@ -275,11 +275,11 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
     "store the apis in the flow and redirect to the next page when 'save and continue' is clicked with all apis selected" in new Setup {
       val apiIdentifiers: Set[ApiIdentifier] = Set(
         ApiIdentifier(ApiContext("test-api-context-1"), ApiVersionNbr("1.0")),
-        ApiIdentifier(ApiContext("test-api-context-2"), ApiVersionNbr("1.0")),
+        ApiIdentifier(ApiContext("test-api-context-2"), ApiVersionNbr("1.0"))
       )
-      val apiSelection: ApiSubscriptions = ApiSubscriptions(Map(
+      val apiSelection: ApiSubscriptions     = ApiSubscriptions(Map(
         apiIdentifier1 -> Subscribed(true),
-        apiIdentifier2 -> Subscribed(true),
+        apiIdentifier2 -> Subscribed(true)
       ))
       ApmConnectorMock.FetchUpliftableSubscriptions.willReturn(apiIdentifiers)
       GPCFlowServiceMock.StoreApiSubscriptions.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, Some(apiSelection)))
@@ -297,11 +297,11 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
     "store the apis in the flow and redirect to the next page when 'save and continue' is clicked with 1 out of 2 apis selected" in new Setup {
       val apiIdentifiers: Set[ApiIdentifier] = Set(
         ApiIdentifier(ApiContext("test-api-context-1"), ApiVersionNbr("1.0")),
-        ApiIdentifier(ApiContext("test-api-context-2"), ApiVersionNbr("1.0")),
+        ApiIdentifier(ApiContext("test-api-context-2"), ApiVersionNbr("1.0"))
       )
-      val apiSelection: ApiSubscriptions = ApiSubscriptions(Map(
+      val apiSelection: ApiSubscriptions     = ApiSubscriptions(Map(
         apiIdentifier1 -> Subscribed(true),
-        apiIdentifier2 -> Subscribed(false),
+        apiIdentifier2 -> Subscribed(false)
       ))
       ApmConnectorMock.FetchUpliftableSubscriptions.willReturn(apiIdentifiers)
       GPCFlowServiceMock.StoreApiSubscriptions.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, Some(apiSelection)))
@@ -316,87 +316,24 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
       redirectLocation(result) shouldBe Some(s"/developer/submissions/application/${appId}/production-credentials-checklist")
     }
 
-    // TODO test fails so lets just go back to failing on confirmAndUplift
     "return a bad request on failure of the 'save and continue' when fetching upliftable subscriptions fails" in new Setup {
-//      val apiIdentifiers: Set[ApiIdentifier] = Set(
-//        ApiIdentifier(ApiContext("test-api-context-1"), ApiVersionNbr("1.0"))
-//      )
-//      val apiSelection: ApiSubscriptions = ApiSubscriptions(Map(
-//        apiIdentifier1 -> Subscribed(true)
-//      ))
+      val apiIdentifiers: Set[ApiIdentifier] = Set(
+        ApiIdentifier(ApiContext("test-api-context-1"), ApiVersionNbr("1.0"))
+      )
+      val apiSelection: ApiSubscriptions     = ApiSubscriptions(Map(
+        apiIdentifier1 -> Subscribed(true)
+      ))
+      ApmConnectorMock.FetchUpliftableSubscriptions.willReturn(apiIdentifiers)
+      GPCFlowServiceMock.StoreApiSubscriptions.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, Some(apiSelection)))
       UpliftJourneyServiceMock.ConfirmAndUplift.thenLeft("bang")
-      ApmConnectorMock.FetchUpliftableSubscriptions.willFailWith(new Exception("bang"))
-//      GPCFlowServiceMock.StoreApiSubscriptions.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, Some(apiSelection)))
-//      UpliftJourneyServiceMock.ConfirmAndUplift.thenReturns(appId)
 
-//      intercept[UpstreamErrorResponse] {
-//        await(
-//          controller.chooseApiSubscriptionsAction(appId)(loggedInRequest.withCSRFToken.withFormUrlEncodedBody(
-//            "test_api_context_1-1_0-subscribed" -> "true"
-//          ).withMethod("POST"))
-//        )
-//      }.statusCode shouldBe BAD_REQUEST
+      private val result = controller.chooseApiSubscriptionsAction(appId)(loggedInRequest.withCSRFToken.withFormUrlEncodedBody(
+        "test_api_context_1-1_0-subscribed" -> "true"
+      ).withMethod("POST"))
 
-//      redirectLocation(result) shouldBe Some(s"/developer/submissions/application/${appId}/production-credentials-checklist")
+      status(result) shouldBe BAD_REQUEST
     }
-
-    // The selected apis are saved (copy form below)
-//    "The selected apis are saved on the 'Turn off API subscriptions you don’t need' view and 'save and continue' clicked" in new Setup {
-//
-//      val apiIdentifiers: Set[ApiIdentifier] = Set(
-//        ApiIdentifier(ApiContext("test-api-context-1"), ApiVersionNbr("1.0"))
-//      )
-//
-//      UpliftJourneyServiceMock.ConfirmAndUplift.thenReturns(appId)
-//
-//      ApmConnectorMock.FetchUpliftableSubscriptions.willReturn(apiIdentifiers)
-//      GPCFlowServiceMock.StoreApiSubscriptions.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, None))
-//
-//      private val result = controller.turnOffApisMasterAction(appId)(loggedInRequest.withCSRFToken.withFormUrlEncodedBody(
-//        "test_api_context_1-1_0-subscribed" -> "true"
-//      ).withMethod("POST"))
-//
-//      status(result) shouldBe SEE_OTHER
-//      redirectLocation(result) shouldBe Some(s"/developer/applications/${appId}/confirm-subscriptions")
-//    }
-//
-
-
-//    "An error screen is shown when all APIs are turned off on the 'Turn off API subscriptions you don’t need' view and 'save and continue' clicked" in new Setup {
-//
-//      ApmConnectorMock.FetchUpliftableSubscriptions.willReturn(Set(apiIdentifier1))
-//
-//      val testFlow: ApiSubscriptions = ApiSubscriptions(Map(apiIdentifier1 -> Subscribed(true)))
-//      GPCFlowServiceMock.FetchFlow.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, Some(testFlow)))
-//      GPCFlowServiceMock.StoreApiSubscriptions.thenReturns(GetProductionCredentialsFlow(UserSessionId.random, None, None))
-//
-//      private val result = controller.turnOffApisMasterAction(appId)(loggedInRequest.withCSRFToken.withFormUrlEncodedBody(
-//        "test_api_context_1-1_0-subscribed" -> "false"
-//      ).withMethod("POST"))
-//
-//      status(result) shouldBe OK
-//      contentAsString(result) should include("You need at least 1 API subscription")
-//    }
-//
-//    "The selected apis are saved when 'save and continue' clicked" in new Setup {
-//      UpliftJourneyServiceMock.ConfirmAndUplift.thenReturns(appId)
-//
-//      private val result = controller.confirmApiSubscriptionsAction(appId)(loggedInRequest.withCSRFToken)
-//
-//      status(result) shouldBe SEE_OTHER
-//      redirectLocation(result) shouldBe Some(s"/developer/submissions/application/${appId}/production-credentials-checklist")
-//    }
-//
-//    "The selected apis are not save when 'save and continue' clicked but uplift fails" in new Setup {
-//
-//      UpliftJourneyServiceMock.ConfirmAndUplift.thenLeft("bang")
-//
-//      private val result = controller.confirmApiSubscriptionsAction(appId)(loggedInRequest.withCSRFToken)
-//
-//      status(result) shouldBe BAD_REQUEST
-//    }
   }
-
 
   "sellResellOrDistributeYourSoftware" should {
 
