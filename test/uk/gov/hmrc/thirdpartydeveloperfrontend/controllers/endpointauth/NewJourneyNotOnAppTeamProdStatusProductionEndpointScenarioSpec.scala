@@ -16,6 +16,9 @@
 
 package uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.endpointauth
 
+/** This spec checks that certain routes have different responses when attempted by users who are not on the Team Members list of an app. It is used mainly to test for error
+  * conditions
+  */
 class NewJourneyNotOnAppTeamProdStatusProductionEndpointScenarioSpec extends EndpointScenarioSpec
     with IsNewJourneyStandardApplication
     with UserIsNotOnApplicationTeam

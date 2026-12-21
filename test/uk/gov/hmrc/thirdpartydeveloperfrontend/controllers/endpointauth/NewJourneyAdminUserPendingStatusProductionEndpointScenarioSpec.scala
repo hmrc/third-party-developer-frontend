@@ -16,6 +16,9 @@
 
 package uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.endpointauth
 
+/** This spec checks that certain routes have different responses to Developer users compared to Administrator users. It is specifically when a Production app is in Pending status.
+  * It is used mainly to test for error conditions
+  */
 class NewJourneyAdminUserPendingStatusProductionEndpointScenarioSpec extends EndpointScenarioSpec
     with IsNewJourneyStandardApplication
     with UserIsAdmin

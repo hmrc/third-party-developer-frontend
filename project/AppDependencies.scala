@@ -5,8 +5,8 @@ object AppDependencies {
   def apply(): Seq[ModuleID] = compile ++ test
 
   lazy val seleniumVersion        = "4.14.0"
-  lazy val bootstrapVersion       = "10.9.0"
-  lazy val mongoVersion           = "2.14.0"
+  lazy val bootstrapVersion       = "10.10.0"
+  lazy val mongoVersion           = "2.15.0"
   lazy val commonDomainVersion    = "1.4.0"
   lazy val apiDomainVersion       = "1.8.0"
   lazy val appDomainVersion       = "1.8.0"
@@ -17,7 +17,7 @@ object AppDependencies {
     ws,
     "uk.gov.hmrc"       %% "bootstrap-frontend-play-30"            % bootstrapVersion,
     "uk.gov.hmrc"       %% "play-partials-play-30"                 % "10.2.0",
-    "uk.gov.hmrc"       %% "play-frontend-hmrc-play-30"            % "13.18.0",
+    "uk.gov.hmrc"       %% "play-frontend-hmrc-play-30"            % "13.19.0",
     "uk.gov.hmrc.mongo" %% "hmrc-mongo-play-30"                    % mongoVersion,
     "uk.gov.hmrc"       %% "crypto-json-play-30"                   % "8.4.0",
     "uk.gov.hmrc"       %% "play-conditional-form-mapping-play-30" % "3.5.0",

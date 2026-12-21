@@ -57,8 +57,8 @@ trait UpliftJourneyServiceMockModule extends MockitoSugar with ArgumentMatchersS
       def thenLeft(err: String) = when(aMock.confirmAndUplift(*[ApplicationId], *)(using *)).thenReturn(successful(Left(err)))
     }
 
-    object ChangeApiSubscriptions {
-      def thenReturns(out: List[APISubscriptionStatus]) = when(aMock.changeApiSubscriptions(*[ApplicationId], *, *)(using *)).thenReturn(successful(out))
+    object ChangeApiSubscriptionsToMatchFlow {
+      def thenReturns(out: List[APISubscriptionStatus]) = when(aMock.changeApiSubscriptionsToMatchFlow(*[ApplicationId], *, *)(using *)).thenReturn(successful(out))
     }
 
     object CreateNewSubmission {

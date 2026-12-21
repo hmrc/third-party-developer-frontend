@@ -11,9 +11,13 @@ Please import all custom CSS in to :
 
 ## Unit tests
 To run the unit tests:
-
+Note you will need to increase the JVM memory via `-J-Xmax3G`
+```sh
+sbt -J-Xmax3G test
 ```
-sbt test
+Or run 
+```sh
+ ./run_all_tests.sh
 ```
 
 ## Component Tests
@@ -87,3 +91,15 @@ export DESKPRO_KEY=testkey
 http://localhost:9685/developer/verification?code=<UUID>
 ```
 * Navigate to that address to verify the email
+
+## Test Coverage
+
+Test coverage is calculated when running the folllowing:
+```sh
+./run_all_tests.sh
+```
+
+Once complete navigate to the generated scoverage report, and view in web browser:
+```
+file:///<project-dir>/target/scala-3.7.4/scoverage-report/index.html
+```
