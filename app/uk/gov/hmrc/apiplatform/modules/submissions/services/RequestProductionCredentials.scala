@@ -46,6 +46,7 @@ class RequestProductionCredentials @Inject() (
     apmConnectorApplicationModule: ApmConnectorApplicationModule,
     apiPlatformDeskproConnector: ApiPlatformDeskproConnector,
     serviceNowConnector: ServiceNowConnector,
+    config: RequestProductionCredentials.Config,
     val clock: Clock
   )(using val ec: ExecutionContext
   ) extends ClockNow with ApplicationLogger {
@@ -143,15 +144,19 @@ class RequestProductionCredentials @Inject() (
                                                                     Some(extraInfo),
                                                                     subordinateApp.map(_.id.toString)
                                                                   )
-          snStatus                                             <- if (subscriptions.exists(status => status.serviceName == ServiceName("business-details-api"))) serviceNowConnector.createCredRequest(CredRequest(
+          snStatus                                             <- if (subscriptions.exists(sub => config.serviceNowServiceNames.contains(sub.serviceName))) serviceNowConnector.createCredRequest(CredRequest(
                                                                     app.id,
                                                                     app.name,
                                                                     subordinateApp.map(_.id),
-                                                                    subscriptions.map(sub => SNSubscriptions(sub.context, sub.apiVersion.versionNbr)),
-                                                                    requestedBy.developer.email
+                                                                    subscriptions.map(sub => SNSubscriptions(sub.serviceName, sub.apiVersion.versionNbr)),
+                                                                    requestedBy.developer.email,
+                                                                    requestedBy.developer.firstName,
+                                                                    requestedBy.developer.lastName,
+                                                                    requestedBy.developer.userId
                                                                   ))
-                                                                  else Future.successful(500)
-          ticketRef                                            <- apiPlatformDeskproConnector.createTicket(ticket, hc)
+                                                                  else Future.successful(None)
+          ticketRef                                            <- if (subscriptions.exists(sub => !config.serviceNowServiceNames.contains(sub.serviceName))) apiPlatformDeskproConnector.createTicket(ticket, hc)
+                                                                  else Future.successful(None)
         } yield ticketRef
       }
     } else {
@@ -179,4 +184,8 @@ class RequestProductionCredentials @Inject() (
        |  $subscriptionsHtml
        |</div>""".stripMargin
   }
+}
+
+object RequestProductionCredentials {
+  case class Config(serviceNowServiceNames: Set[ServiceName])
 }

@@ -18,6 +18,7 @@ package uk.gov.hmrc.thirdpartydeveloperfrontend.connectors
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.control.NonFatal
 
 import play.api.libs.json.*
 import play.api.libs.ws.WSBodyWritables.*
@@ -25,7 +26,8 @@ import uk.gov.hmrc.http.*
 import uk.gov.hmrc.http.HttpReads.Implicits.*
 import uk.gov.hmrc.http.client.HttpClientV2
 
-import uk.gov.hmrc.apiplatform.modules.common.domain.models.{ApiContext, ApiVersionNbr, ApplicationId, LaxEmailAddress}
+import uk.gov.hmrc.apiplatform.modules.apis.domain.models.ServiceName
+import uk.gov.hmrc.apiplatform.modules.common.domain.models.{ApiVersionNbr, ApplicationId, LaxEmailAddress, UserId}
 import uk.gov.hmrc.apiplatform.modules.common.services.ApplicationLogger
 
 @Singleton
@@ -36,7 +38,7 @@ class ServiceNowConnector @Inject (
   ) extends CommonResponseHandlers with ApplicationLogger {
   import ServiceNowConnector.*
 
-  def getAuthToken()(using hc: HeaderCarrier): Future[AuthResponse] = {
+  private def getAuthToken()(using hc: HeaderCarrier): Future[Option[AuthResponse]] = {
     http.post(url"${config.serviceBaseUrl}/oauth_token.do")
       .withProxy
       .setHeader("content-type" -> "application/x-www-form-urlencoded")
@@ -46,18 +48,20 @@ class ServiceNowConnector @Inject (
         "client_secret" -> config.clientSecret,
         "username"      -> config.username,
         "password"      -> config.password
-      )).execute[AuthResponse]
+      )).execute[Option[AuthResponse]] recover { case NonFatal(e) => None }
   }
 
-  def createCredRequest(credRequest: CredRequest)(using hc: HeaderCarrier): Future[Int] = {
-    getAuthToken().flatMap(token =>
-      http.post(url"${config.serviceBaseUrl}/api/now/import/x_ukrc_esi_production_credential_request")
-        .withProxy
-        .setHeader("authorization" -> s"bearer ${token}")
-        .withBody(Json.toJson(credRequest))
-        .execute[HttpResponse]
-        .map(response => response.status)
-    )
+  def createCredRequest(credRequest: CredRequest)(using hc: HeaderCarrier): Future[Option[Int]] = {
+    getAuthToken().flatMap {
+      case Some(token) =>
+        http.post(url"${config.serviceBaseUrl}/api/now/import/x_ukrc_esi_production_credential_request")
+          .withProxy
+          .setHeader("authorization" -> s"bearer ${token.accessToken}")
+          .withBody(Json.toJson(credRequest))
+          .execute[HttpResponse]
+          .map(response => Some(response.status))
+      case None        => Future.successful(None)
+    }
   }
 }
 
@@ -66,14 +70,17 @@ object ServiceNowConnector {
   case class AuthResponse(accessToken: String)
   given Reads[AuthResponse] = (__ \ "access_token").read[String].map(AuthResponse(_))
 
-  case class SNSubscriptions(apiContext: ApiContext, apiVersion: ApiVersionNbr)
+  case class SNSubscriptions(serviceName: ServiceName, apiVersion: ApiVersionNbr)
 
   case class CredRequest(
-      sandboxApplicationId: ApplicationId,
+      applicationId: ApplicationId,
       applicationName: String,
       subordinateAppId: Option[ApplicationId],
       subscriptions: List[SNSubscriptions],
-      requesterEmail: LaxEmailAddress
+      requesterEmail: LaxEmailAddress,
+      requesterFirstName: String,
+      requesterSurname: String,
+      requesterUserId: UserId
     )
   given Format[SNSubscriptions] = Json.format[SNSubscriptions]
   given Format[CredRequest]     = Json.format[CredRequest]
