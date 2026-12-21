@@ -5,7 +5,7 @@ object AppDependencies {
   def apply(): Seq[ModuleID] = compile ++ test
 
   lazy val seleniumVersion        = "4.14.0"
-  lazy val bootstrapVersion       = "10.9.0"
+  lazy val bootstrapVersion       = "10.10.0"
   lazy val mongoVersion           = "2.15.0"
   lazy val commonDomainVersion    = "1.4.0"
   lazy val apiDomainVersion       = "1.8.0"
