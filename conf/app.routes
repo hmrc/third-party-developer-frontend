@@ -180,4 +180,7 @@ GET         /applications/:id/agree-new-terms-of-use                            
 
 GET         /dashboard                                                                                   uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.DashboardController.home()
 
+GET         /controlled-api-access-itsa                                                                  uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.controlledapiaccess.ControlledApiAccessController.itsaQuestionsPage()
+POST        /controlled-api-access-itsa                                                                  uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.controlledapiaccess.ControlledApiAccessController.itsaQuestionsAction()
+
 ->          /hmrc-frontend        hmrcfrontend.Routes
