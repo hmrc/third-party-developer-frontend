@@ -60,7 +60,7 @@
         @pageParagraph
       </p>
       <ul class="govuk-list govuk-list--bullet">
-        <li>@sub.apiHumanReadableAppName</li>
+        <li>@sub.apiHumanReadableAppName - @sub.subscriptions.head.apiVersion.versionNbr</li>
       </ul>
       @helper.form(action = uk.gov.hmrc.apiplatform.modules.uplift.controllers.routes.UpliftJourneyController.chooseApiSubscriptionsAction(applicationId), Symbol("class") -> "form") {
         @helper.CSRF.formField

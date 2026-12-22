@@ -229,6 +229,7 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
       resultingPage should include("Confirm which APIs you want to use")
       resultingPage should include(appId.toString)
       resultingPage should include(testApiSubscription1Name)
+      resultingPage should include("- 1.0")
     }
 
     "initially render the 'choose api subscriptions view' with 2 subscriptions to different versions of the same API" in new Setup {
