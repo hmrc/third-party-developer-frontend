@@ -54,7 +54,7 @@ class ServiceNowConnector @Inject (
   def createCredRequest(credRequest: CredRequest)(using hc: HeaderCarrier): Future[Option[Int]] = {
     getAuthToken().flatMap {
       case Some(token) =>
-        http.post(url"${config.serviceBaseUrl}/api/now/import/x_ukrc_esi_production_credential_request")
+        http.post(url"${config.serviceBaseUrl}/api/x_ukrc_esi/external_software_integration/CreateCase")
           .withProxy
           .setHeader("authorization" -> s"bearer ${token.accessToken}")
           .withBody(Json.toJson(credRequest))

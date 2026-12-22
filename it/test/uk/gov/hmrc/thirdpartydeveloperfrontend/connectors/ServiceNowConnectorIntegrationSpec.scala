@@ -84,7 +84,7 @@ class ServiceNowConnectorIntegrationSpec extends BaseConnectorIntegrationSpec wi
         .willReturn(ok("""{"access_token": "mock-token"}""")))
 
       // Stub for the credential request
-      stubFor(post(urlEqualTo("/api/now/import/x_ukrc_esi_production_credential_request"))
+      stubFor(post(urlEqualTo("/api/x_ukrc_esi/external_software_integration/CreateCase"))
         .withHeader("authorization", equalTo("bearer mock-token"))
         .willReturn(created()))
 
@@ -92,7 +92,7 @@ class ServiceNowConnectorIntegrationSpec extends BaseConnectorIntegrationSpec wi
 
       result.value shouldBe 201
       verify(postRequestedFor(urlEqualTo("/oauth_token.do")))
-      verify(postRequestedFor(urlEqualTo("/api/now/import/x_ukrc_esi_production_credential_request")))
+      verify(postRequestedFor(urlEqualTo("/api/x_ukrc_esi/external_software_integration/CreateCase")))
     }
 
     "don't call when authentication fails" in new Setup {
@@ -103,7 +103,7 @@ class ServiceNowConnectorIntegrationSpec extends BaseConnectorIntegrationSpec wi
       val result = await(connector.createCredRequest(testCredRequest))
       result shouldBe None
       verify(postRequestedFor(urlEqualTo("/oauth_token.do")))
-      verify(0, postRequestedFor(urlEqualTo("/api/now/import/x_ukrc_esi_production_credential_request")))
+      verify(0, postRequestedFor(urlEqualTo("/api/x_ukrc_esi/external_software_integration/CreateCase")))
     }
 
     "fail when authentication is successful but the credential request fails" in new Setup {
@@ -112,7 +112,7 @@ class ServiceNowConnectorIntegrationSpec extends BaseConnectorIntegrationSpec wi
         .willReturn(ok("""{"access_token": "mock-token"}""")))
 
       // Stub for the credential request failure
-      stubFor(post(urlEqualTo("/api/now/import/x_ukrc_esi_production_credential_request"))
+      stubFor(post(urlEqualTo("/api/x_ukrc_esi/external_software_integration/CreateCase"))
         .willReturn(serverError()))
 
       val result = await(connector.createCredRequest(testCredRequest))
