@@ -420,6 +420,7 @@ abstract class EndpointScenarioSpec extends AsyncHmrcSpec with GuiceOneAppPerSui
       case Endpoint("POST", "/developer/profile/security-preferences/sms/setup", _)                            => Map("mobileNumber" -> "0123456789")
       case Endpoint("POST", "/developer/profile/security-preferences/sms/access-code", _)                      => Map("accessCode" -> "123456", "mobileNumber" -> "0123456789")
       case Endpoint("POST", "/developer/login/select-mfa", _)                                                  => Map("mfaId" -> authAppMfaId.value.toString)
+      case Endpoint("POST", "/developer/controlled-api-access/itsa", _)                                        => Map("application" -> applicationId.toString())
       case _                                                                                                   => Map.empty
     }
   }

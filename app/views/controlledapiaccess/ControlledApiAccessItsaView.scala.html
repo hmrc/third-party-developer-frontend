@@ -1,0 +1,330 @@
+@*
+ * Copyright 2023 HM Revenue & Customs
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *@
+
+@import include.*
+@import java.time.ZoneId
+@import java.time.format.DateTimeFormatter
+@import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.connectors.DeskproTicket
+@import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.controllers.Crumb
+@import uk.gov.hmrc.apiplatform.modules.tpd.session.domain.models.UserSession
+@import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.controllers.ApplicationSummary
+@import uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.controlledapiaccess.ControlledApiAccessController.ControlledApiAccessItsaForm
+@import uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.controlledapiaccess.routes
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.fieldset.*
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.content.*
+@import uk.gov.hmrc.govukfrontend.views.html.components.{GovukButton, GovukCheckboxes, GovukInput, GovukRadios, GovukTextarea}
+@import uk.gov.hmrc.govukfrontend.views.html.components.implicits.*
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.button.Button
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.checkboxes.{Checkboxes, CheckboxItem}
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.errormessage.ErrorMessage
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.input.Input
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.hint.Hint
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.label.Label
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.radios.{Radios, RadioItem}
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.textarea.Textarea
+
+@this(
+        devMain: DevMain,
+        govukRadios: GovukRadios,
+        govukCheckboxes: GovukCheckboxes,
+        govukButton: GovukButton,
+        govukInput: GovukInput,
+        govukTextarea: GovukTextarea
+)
+
+@(form: Form[ControlledApiAccessItsaForm], apps: Seq[ApplicationSummary])(implicit request: play.api.mvc.Request[Any], loggedIn: UserSession, messages: Messages, appConfig: ApplicationConfig)
+
+@devMain(
+    title = "Controlled API Access - ITSA",
+    userFullName = loggedIn.loggedInName,
+    breadcrumbs = Seq(
+        Crumb.home
+    ),
+    developerSession = Some(loggedIn),
+    fullWidth = true
+) {
+    <h1 class="govuk-heading-l">@messages("controlledapiaccess.itsa.title")</h1>
+
+    <p class="govuk-body">
+        Please fill in the answers to questions below so that we can decide whether to grant you access to this
+        controlled access API.  Please note that you don't have to fill in the answers if you have done so recently.
+    </p>
+
+    @helper.form(action = routes.ControlledApiAccessController.itsaQuestionsAction()) {
+        @helper.CSRF.formField
+
+        @errorSummaryForFormErrors(form.errors)
+
+        @govukRadios(Radios(
+            fieldset = Some(Fieldset(
+                legend = Some(Legend(
+                    content = Text("Please select the application that you want to subscribe this API to"),
+                    classes = "govuk-fieldset__legend--s"))
+            )),
+            errorMessage = form.errors("application").headOption.map(err => ErrorMessage(content = Text(messages(err.message)))),
+            name = "application",
+            attributes = Map("id" -> "application"),
+            items = apps.map(app => 
+                RadioItem(content = Text(app.name.toString()), value = Some(app.id.toString()))
+            )
+        ).withFormField(form("application")))
+        <p>&nbsp;</p>
+
+        @govukRadios(Radios(
+            fieldset = Some(Fieldset(
+                legend = Some(Legend(
+                    content = Text("What stage is your software development at?"),
+                    classes = "govuk-fieldset__legend--s"))
+            )),
+            errorMessage = form.errors("stage").headOption.map(err => ErrorMessage(content = Text(messages(err.message)))),
+            name = "stage",
+            attributes = Map("id" -> "stage"),
+            items = Seq(
+                RadioItem(content = Text("Exploring an idea"), value = Some("Exploring an idea"), id = Some("stage-exploring")),
+                RadioItem(content = Text("Planning"), value = Some("Planning"), id = Some("stage-planning")),
+                RadioItem(content = Text("Early development"), value = Some("Early development"), id = Some("stage-early-devlopment")),
+                RadioItem(content = Text("Technical testing"), value = Some("Technical testing"), id = Some("stage-testing")),
+                RadioItem(content = Text("Preparing to request production credentials"), value = Some("Preparing to request production credentials"), id = Some("stage-request-production"))
+            )
+        ).withFormField(form("stage")))
+        <p>&nbsp;</p>
+
+        @govukRadios(Radios(
+            fieldset = Some(Fieldset(
+                legend = Some(Legend(
+                    content = Text("Does your software use AI in a way that could affect a customer’s tax position?"),
+                    classes = "govuk-fieldset__legend--s"))
+            )),
+            errorMessage = form.errors("ai").headOption.map(err => ErrorMessage(content = Text(messages(err.message)))),
+            name = "ai",
+            attributes = Map("id" -> "ai"),
+            items = Seq(
+                RadioItem(content = Text("Tax calculation"), value = Some("Tax calculation"), id = Some("ai-tax")),
+                RadioItem(content = Text("Transaction categorisation"), value = Some("Transaction categorisation"), id = Some("ai-transaction")),
+                RadioItem(content = Text("Tax guidance or advice"), value = Some("Tax guidance or advice"), id = Some("ai-advice")),
+                RadioItem(content = Text("Preparing or pre-populating information"), value = Some("Preparing or pre-populating information"), id = Some("ai-preparing")),
+                RadioItem(content = Text("Error checking"), value = Some("Error checking"), id = Some("ai-error")),
+                RadioItem(content = Text("AI is not used my software"), value = Some("AI is not used my software"), id = Some("ai-no"))
+            )
+        ).withFormField(form("ai")))
+        <p>&nbsp;</p>
+
+        @govukInput(Input(
+            id = "organisationName",
+            name = "organisationName",
+            label = Label(content = Text("Organisation name"), classes = "govuk-fieldset__legend--s"),
+            errorMessage = form.errors("organisationName").headOption.map(err => ErrorMessage(content = Text(messages(err.message))))
+        ).withFormField(form("organisationName")))
+        <p>&nbsp;</p>
+
+        @govukInput(Input(
+            id = "tradingName",
+            name = "tradingName",
+            label = Label(content = Text("Trading name"), classes = "govuk-fieldset__legend--s"),
+            errorMessage = form.errors("tradingName").headOption.map(err => ErrorMessage(content = Text(messages(err.message))))
+        ).withFormField(form("tradingName")))
+        <p>&nbsp;</p>
+
+        @govukInput(Input(
+            id = "sri",
+            name = "sri",
+            label = Label(content = Text("Senior Responsible Individual (SRI)"), classes = "govuk-fieldset__legend--s"),
+            errorMessage = form.errors("sri").headOption.map(err => ErrorMessage(content = Text(messages(err.message))))
+        ).withFormField(form("sri")))
+        <p>&nbsp;</p>
+
+        @govukRadios(Radios(
+            fieldset = Some(Fieldset(
+                legend = Some(Legend(
+                    content = Text("Organisation type"),
+                    classes = "govuk-fieldset__legend--s"))
+            )),
+            errorMessage = form.errors("organisationType").headOption.map(err => ErrorMessage(content = Text(messages(err.message)))),
+            name = "organisationType",
+            attributes = Map("id" -> "type"),
+            items = Seq(
+                RadioItem(content = Text("UK company"), value = Some("UK company"), id = Some("type-uk")),
+                RadioItem(content = Text("Overseas company"), value = Some("Overseas company"), id = Some("type-overseas")),
+                RadioItem(content = Text("Partnership"), value = Some("Partnership"), id = Some("type-partnership")),
+                RadioItem(content = Text("Sole trader"), value = Some("Sole trader"), id = Some("type-sole")),
+                RadioItem(content = Text("Public body"), value = Some("Public body"), id = Some("type-public")),
+                RadioItem(content = Text("Other"), value = Some("Other"), id = Some("type-other"))
+            )
+        ).withFormField(form("organisationType")))
+        <p>&nbsp;</p>
+
+        @govukInput(Input(
+            id = "companiesHouse",
+            name = "companiesHouse",
+            label = Label(content = Text("Companies House registration reference"), classes = "govuk-fieldset__legend--s"),
+            errorMessage = form.errors("companiesHouse").headOption.map(err => ErrorMessage(content = Text(messages(err.message))))
+        ).withFormField(form("companiesHouse")))
+        <p>&nbsp;</p>
+
+        @govukRadios(Radios(
+            fieldset = Some(Fieldset(
+                legend = Some(Legend(
+                    content = Text("Tax reference"),
+                    classes = "govuk-fieldset__legend--s"))
+            )),
+            errorMessage = form.errors("taxRef").headOption.map(err => ErrorMessage(content = Text(messages(err.message)))),
+            name = "taxRef",
+            attributes = Map("id" -> "taxRef"),
+            items = Seq(
+                RadioItem(content = Text("Self Assessment"), value = Some("Self Assessment"), id = Some("tax-ref-sa")),
+                RadioItem(content = Text("Corporation Tax"), value = Some("Corporation Tax"), id = Some("tax-ref-corp"))
+            )
+        ).withFormField(form("taxRef")))
+        <p>&nbsp;</p>
+
+        @govukTextarea(Textarea(
+            id = "address",
+            name = "address",
+            rows = 4,
+            label = Label(content = Text("Registered address"), classes = "govuk-fieldset__legend--s"),
+            errorMessage = form.errors("address").headOption.map(err => ErrorMessage(content = Text(messages(err.message))))
+        ).withFormField(form("address")))
+        <p>&nbsp;</p>
+
+        @govukCheckboxes(Checkboxes(
+            fieldset = Some(Fieldset(
+                legend = Some(Legend(
+                    content = Text("Software functionality"),
+                    classes = "govuk-fieldset__legend--s"))
+            )),
+            hint = Some(Hint(content = Text("Describe how the software will help users meet their tax obligations.  Select all that apply"))),
+            errorMessage = form.errors("functionality").headOption.map(err => ErrorMessage(content = Text(messages(err.message)))),
+            name = "functionality",
+            attributes = Map("id" -> "functionality"),
+            items = Seq(
+                CheckboxItem(content = Text("Bookkeeping"), value = "Bookkeeping", id = Some("function-bookkeeping")),
+                CheckboxItem(content = Text("Quarterly updates"), value = "Quarterly updates", id = Some("function-quarterly")),
+                CheckboxItem(content = Text("End of year"), value = "End of year", id = Some("function-end-year")),
+                CheckboxItem(content = Text("Bridging software"), value = "Bridging software", id = Some("function-bridging"))
+            )
+        ).withFormField(form("functionality")))
+        <p>&nbsp;</p>
+
+        @govukRadios(Radios(
+            fieldset = Some(Fieldset(
+                legend = Some(Legend(
+                    content = Text("Target users"),
+                    classes = "govuk-fieldset__legend--s"))
+            )),
+            errorMessage = form.errors("users").headOption.map(err => ErrorMessage(content = Text(messages(err.message)))),
+            name = "users",
+            attributes = Map("id" -> "users"),
+            items = Seq(
+                RadioItem(content = Text("Individuals"), value = Some("Individuals"), id = Some("users-individuals")),
+                RadioItem(content = Text("Tax agents"), value = Some("Tax agents"), id = Some("users-agents")),
+                RadioItem(content = Text("Both"), value = Some("Both"), id = Some("users-both")),
+                RadioItem(content = Text("Internal use only"), value = Some("Internal use only"), id = Some("users-internal"))
+            )
+        ).withFormField(form("users")))
+        <p>&nbsp;</p>
+
+        @govukRadios(Radios(
+            fieldset = Some(Fieldset(
+                legend = Some(Legend(
+                    content = Text("Application operational contact"),
+                    classes = "govuk-fieldset__legend--s"))
+            )),
+            errorMessage = form.errors("contact").headOption.map(err => ErrorMessage(content = Text(messages(err.message)))),
+            name = "contact",
+            attributes = Map("id" -> "contact"),
+            items = Seq(
+                RadioItem(content = Text("The senior responsible individual"), value = Some("The senior responsible individual"), id = Some("contact-sri")),
+                RadioItem(content = Text("Other"), value = Some("Other"), id = Some("contact-other"))
+            )
+        ).withFormField(form("contact")))
+        <p>&nbsp;</p>
+
+        @govukRadios(Radios(
+            fieldset = Some(Fieldset(
+                legend = Some(Legend(
+                    content = Text("Customer support"),
+                    classes = "govuk-fieldset__legend--s"))
+            )),
+            errorMessage = form.errors("support").headOption.map(err => ErrorMessage(content = Text(messages(err.message)))),
+            name = "support",
+            attributes = Map("id" -> "support"),
+            items = Seq(
+                RadioItem(content = Text("Responsible person/team"), value = Some("Responsible person/team"), id = Some("support-sri")),
+                RadioItem(content = Text("Customer contact channel"), value = Some("Customer contact channel"), id = Some("support-channel")),
+                RadioItem(content = Text("Availability"), value = Some("Availability"), id = Some("support-availability")),
+                RadioItem(content = Text("Urgent issue escalation"), value = Some("Urgent issue escalation"), id = Some("support-escalation")),
+                RadioItem(content = Text("Issue resolution and customer communications"), value = Some("Issue resolution and customer communications"), id = Some("support-comms")),
+                RadioItem(content = Text("Arrangements in place or planned"), value = Some("Arrangements in place or planned"), id = Some("support-in-place"))
+            )
+        ).withFormField(form("support")))
+        <p>&nbsp;</p>
+
+        @govukRadios(Radios(
+            fieldset = Some(Fieldset(
+                legend = Some(Legend(
+                    content = Text("Business continuity"),
+                    classes = "govuk-fieldset__legend--s"))
+            )),
+            errorMessage = form.errors("continuity").headOption.map(err => ErrorMessage(content = Text(messages(err.message)))),
+            name = "continuity",
+            attributes = Map("id" -> "continuity"),
+            items = Seq(
+                RadioItem(content = Text("Critical dependencies"), value = Some("Critical dependencies"), id = Some("continuity-critical")),
+                RadioItem(content = Text("Alternative capability for each essential activity"), value = Some("Alternative capability for each essential activity"), id = Some("continuity-alternative")),
+                RadioItem(content = Text("Knowledge, access and authority"), value = Some("Knowledge, access and authority"), id = Some("continuity-knowledge")),
+                RadioItem(content = Text("Customer-support continuity"), value = Some("Customer-support continuity"), id = Some("continuity-customer")),
+                RadioItem(content = Text("In place or planned"), value = Some("In place or planned"), id = Some("continuity-in-place"))
+            )
+        ).withFormField(form("continuity")))
+        <p>&nbsp;</p>
+
+        @govukRadios(Radios(
+            fieldset = Some(Fieldset(
+                legend = Some(Legend(
+                    content = Text("Are you or any relevant individuals subject to an HMRC decision refusing to interact with you?"),
+                    classes = "govuk-fieldset__legend--s"))
+            )),
+            errorMessage = form.errors("refusal").headOption.map(err => ErrorMessage(content = Text(messages(err.message)))),
+            name = "refusal",
+            attributes = Map("id" -> "refusal"),
+            items = Seq(
+                RadioItem(content = Text("Yes"), value = Some("Yes"), id = Some("refusal-yes")),
+                RadioItem(content = Text("No"), value = Some("No"), id = Some("refusal-no"))
+            )
+        ).withFormField(form("refusal")))
+        <p>&nbsp;</p>
+
+        @govukRadios(Radios(
+            fieldset = Some(Fieldset(
+                legend = Some(Legend(
+                    content = Text("Are you or any relevant individuals suspended or permanently banned from registering with HMRC?"),
+                    classes = "govuk-fieldset__legend--s"))
+            )),
+            errorMessage = form.errors("suspended").headOption.map(err => ErrorMessage(content = Text(messages(err.message)))),
+            name = "suspended",
+            attributes = Map("id" -> "suspended"),
+            items = Seq(
+                RadioItem(content = Text("Yes"), value = Some("Yes"), id = Some("suspended-yes")),
+                RadioItem(content = Text("No"), value = Some("No"), id = Some("suspended-no"))
+            )
+        ).withFormField(form("suspended")))
+        <p>&nbsp;</p>
+
+
+        @govukButton(Button(content = Text("Request access"), preventDoubleClick = Some(true), attributes = Map("id" -> "submit")))
+    }
+
+}
