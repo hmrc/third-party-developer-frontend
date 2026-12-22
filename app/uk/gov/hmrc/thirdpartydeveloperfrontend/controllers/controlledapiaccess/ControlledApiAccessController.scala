@@ -23,7 +23,7 @@ import views.helper.EnvironmentNameService
 import views.html.controlledapiaccess.*
 
 import play.api.data.Form
-import play.api.data.Forms.{mapping, optional, text}
+import play.api.data.Forms.{mapping, optional, set, text}
 import play.api.libs.crypto.CookieSigner
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 
@@ -46,7 +46,7 @@ object ControlledApiAccessController {
       companiesHouse: Option[String],
       taxRef: Option[String],
       address: Option[String],
-      functionality: Option[String],
+      functionality: Option[Set[String]],
       users: Option[String],
       contact: Option[String],
       support: Option[String],
@@ -69,7 +69,7 @@ object ControlledApiAccessController {
         "companiesHouse"   -> optional(text),
         "taxRef"           -> optional(text),
         "address"          -> optional(text),
-        "functionality"    -> optional(text),
+        "functionality"    -> optional(set(text)),
         "users"            -> optional(text),
         "contact"          -> optional(text),
         "support"          -> optional(text),
@@ -134,6 +134,7 @@ class ControlledApiAccessController @Inject() (
         )
       },
       controlledApiAccessItsaData => {
+
         for {
           apps <- appSvc.fetchAppsByTeamMember(Environment.Sandbox)(request.userId)
           _    <- subscriptionsService.requestApiSubscription(request.userSession, apps.head.asAppWithCollaborators, "apiName", ApiVersionNbr("1.0"))

@@ -25,19 +25,21 @@
 @import uk.gov.hmrc.thirdpartydeveloperfrontend.controllers.controlledapiaccess.routes
 @import uk.gov.hmrc.govukfrontend.views.viewmodels.fieldset.*
 @import uk.gov.hmrc.govukfrontend.views.viewmodels.content.*
-@import uk.gov.hmrc.govukfrontend.views.html.components.{GovukButton, GovukInput, GovukRadios, GovukTextarea}
+@import uk.gov.hmrc.govukfrontend.views.html.components.{GovukButton, GovukCheckboxes, GovukInput, GovukRadios, GovukTextarea}
 @import uk.gov.hmrc.govukfrontend.views.html.components.implicits.*
 @import uk.gov.hmrc.govukfrontend.views.viewmodels.button.Button
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.checkboxes.{Checkboxes, CheckboxItem}
 @import uk.gov.hmrc.govukfrontend.views.viewmodels.errormessage.ErrorMessage
 @import uk.gov.hmrc.govukfrontend.views.viewmodels.input.Input
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.hint.Hint
 @import uk.gov.hmrc.govukfrontend.views.viewmodels.label.Label
-@import uk.gov.hmrc.govukfrontend.views.viewmodels.radios.Radios
-@import uk.gov.hmrc.govukfrontend.views.viewmodels.radios.RadioItem
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.radios.{Radios, RadioItem}
 @import uk.gov.hmrc.govukfrontend.views.viewmodels.textarea.Textarea
 
 @this(
         devMain: DevMain,
         govukRadios: GovukRadios,
+        govukCheckboxes: GovukCheckboxes,
         govukButton: GovukButton,
         govukInput: GovukInput,
         govukTextarea: GovukTextarea
@@ -79,6 +81,7 @@
                 RadioItem(content = Text(app.name.toString()), value = Some(app.id.toString()))
             )
         ).withFormField(form("application")))
+        <p>&nbsp;</p>
 
         @govukRadios(Radios(
             fieldset = Some(Fieldset(
@@ -97,6 +100,7 @@
                 RadioItem(content = Text("Preparing to request production credentials"), value = Some("Preparing to request production credentials"), id = Some("stage-request-production"))
             )
         ).withFormField(form("stage")))
+        <p>&nbsp;</p>
 
         @govukRadios(Radios(
             fieldset = Some(Fieldset(
@@ -116,6 +120,7 @@
                 RadioItem(content = Text("AI is not used my software"), value = Some("AI is not used my software"), id = Some("ai-no"))
             )
         ).withFormField(form("ai")))
+        <p>&nbsp;</p>
 
         @govukInput(Input(
             id = "organisationName",
@@ -123,6 +128,7 @@
             label = Label(content = Text("Organisation name"), classes = "govuk-fieldset__legend--s"),
             errorMessage = form.errors("organisationName").headOption.map(err => ErrorMessage(content = Text(messages(err.message))))
         ).withFormField(form("organisationName")))
+        <p>&nbsp;</p>
 
         @govukInput(Input(
             id = "tradingName",
@@ -130,6 +136,7 @@
             label = Label(content = Text("Trading name"), classes = "govuk-fieldset__legend--s"),
             errorMessage = form.errors("tradingName").headOption.map(err => ErrorMessage(content = Text(messages(err.message))))
         ).withFormField(form("tradingName")))
+        <p>&nbsp;</p>
 
         @govukInput(Input(
             id = "sri",
@@ -137,6 +144,7 @@
             label = Label(content = Text("Senior Responsible Individual (SRI)"), classes = "govuk-fieldset__legend--s"),
             errorMessage = form.errors("sri").headOption.map(err => ErrorMessage(content = Text(messages(err.message))))
         ).withFormField(form("sri")))
+        <p>&nbsp;</p>
 
         @govukRadios(Radios(
             fieldset = Some(Fieldset(
@@ -156,6 +164,7 @@
                 RadioItem(content = Text("Other"), value = Some("Other"), id = Some("type-other"))
             )
         ).withFormField(form("organisationType")))
+        <p>&nbsp;</p>
 
         @govukInput(Input(
             id = "companiesHouse",
@@ -163,6 +172,7 @@
             label = Label(content = Text("Companies House registration reference"), classes = "govuk-fieldset__legend--s"),
             errorMessage = form.errors("companiesHouse").headOption.map(err => ErrorMessage(content = Text(messages(err.message))))
         ).withFormField(form("companiesHouse")))
+        <p>&nbsp;</p>
 
         @govukRadios(Radios(
             fieldset = Some(Fieldset(
@@ -178,6 +188,7 @@
                 RadioItem(content = Text("Corporation Tax"), value = Some("Corporation Tax"), id = Some("tax-ref-corp"))
             )
         ).withFormField(form("taxRef")))
+        <p>&nbsp;</p>
 
         @govukTextarea(Textarea(
             id = "address",
@@ -186,23 +197,26 @@
             label = Label(content = Text("Registered address"), classes = "govuk-fieldset__legend--s"),
             errorMessage = form.errors("address").headOption.map(err => ErrorMessage(content = Text(messages(err.message))))
         ).withFormField(form("address")))
+        <p>&nbsp;</p>
 
-        @govukRadios(Radios(
+        @govukCheckboxes(Checkboxes(
             fieldset = Some(Fieldset(
                 legend = Some(Legend(
                     content = Text("Software functionality"),
                     classes = "govuk-fieldset__legend--s"))
             )),
+            hint = Some(Hint(content = Text("Describe how the software will help users meet their tax obligations.  Select all that apply"))),
             errorMessage = form.errors("functionality").headOption.map(err => ErrorMessage(content = Text(messages(err.message)))),
             name = "functionality",
             attributes = Map("id" -> "functionality"),
             items = Seq(
-                RadioItem(content = Text("Bookkeeping"), value = Some("Bookkeeping"), id = Some("function-bookkeeping")),
-                RadioItem(content = Text("Quarterly updates"), value = Some("Quarterly updates"), id = Some("function-quarterly")),
-                RadioItem(content = Text("End of year"), value = Some("End of year"), id = Some("function-end-year")),
-                RadioItem(content = Text("Bridging software"), value = Some("Bridging software"), id = Some("function-bridging"))
+                CheckboxItem(content = Text("Bookkeeping"), value = "Bookkeeping", id = Some("function-bookkeeping")),
+                CheckboxItem(content = Text("Quarterly updates"), value = "Quarterly updates", id = Some("function-quarterly")),
+                CheckboxItem(content = Text("End of year"), value = "End of year", id = Some("function-end-year")),
+                CheckboxItem(content = Text("Bridging software"), value = "Bridging software", id = Some("function-bridging"))
             )
         ).withFormField(form("functionality")))
+        <p>&nbsp;</p>
 
         @govukRadios(Radios(
             fieldset = Some(Fieldset(
@@ -220,6 +234,7 @@
                 RadioItem(content = Text("Internal use only"), value = Some("Internal use only"), id = Some("users-internal"))
             )
         ).withFormField(form("users")))
+        <p>&nbsp;</p>
 
         @govukRadios(Radios(
             fieldset = Some(Fieldset(
@@ -235,6 +250,7 @@
                 RadioItem(content = Text("Other"), value = Some("Other"), id = Some("contact-other"))
             )
         ).withFormField(form("contact")))
+        <p>&nbsp;</p>
 
         @govukRadios(Radios(
             fieldset = Some(Fieldset(
@@ -254,6 +270,7 @@
                 RadioItem(content = Text("Arrangements in place or planned"), value = Some("Arrangements in place or planned"), id = Some("support-in-place"))
             )
         ).withFormField(form("support")))
+        <p>&nbsp;</p>
 
         @govukRadios(Radios(
             fieldset = Some(Fieldset(
@@ -272,6 +289,7 @@
                 RadioItem(content = Text("In place or planned"), value = Some("In place or planned"), id = Some("continuity-in-place"))
             )
         ).withFormField(form("continuity")))
+        <p>&nbsp;</p>
 
         @govukRadios(Radios(
             fieldset = Some(Fieldset(
@@ -287,6 +305,7 @@
                 RadioItem(content = Text("No"), value = Some("No"), id = Some("refusal-no"))
             )
         ).withFormField(form("refusal")))
+        <p>&nbsp;</p>
 
         @govukRadios(Radios(
             fieldset = Some(Fieldset(
@@ -302,6 +321,7 @@
                 RadioItem(content = Text("No"), value = Some("No"), id = Some("suspended-no"))
             )
         ).withFormField(form("suspended")))
+        <p>&nbsp;</p>
 
 
         @govukButton(Button(content = Text("Request access"), preventDoubleClick = Some(true), attributes = Map("id" -> "submit")))
