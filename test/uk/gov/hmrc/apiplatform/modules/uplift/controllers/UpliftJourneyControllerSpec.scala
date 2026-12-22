@@ -231,7 +231,25 @@ class UpliftJourneyControllerSpec extends BaseControllerSpec
       resultingPage should include(testApiSubscription1Name)
     }
 
-    "initially render the 'choose api subscriptions view' with 2 subscriptions" in new Setup {
+    "initially render the 'choose api subscriptions view' with 2 subscriptions to different versions of the same API" in new Setup {
+      UpliftJourneyServiceMock.ChangeApiSubscriptionsToMatchFlow.thenReturns(List(
+        testAPISubscriptionStatus1,
+        testAPISubscriptionStatus1.copy(apiVersion = testAPISubscriptionStatus1.apiVersion.copy(versionNbr = ApiVersionNbr("2.0")))
+      ))
+
+      private val result = controller.chooseApiSubscriptionsPage(appId)(loggedInRequest.withCSRFToken)
+
+      status(result) shouldBe OK
+      private val resultingPage = contentAsString(result)
+
+      resultingPage should include("Confirm which APIs you want to use")
+      resultingPage should include(appId.toString)
+      resultingPage should include(testApiSubscription1Name)
+      resultingPage should include(">1.0<")
+      resultingPage should include(">2.0<")
+    }
+
+    "initially render the 'choose api subscriptions view' with 2 subscriptions to different APIs" in new Setup {
       UpliftJourneyServiceMock.ChangeApiSubscriptionsToMatchFlow.thenReturns(List(testAPISubscriptionStatus1, testAPISubscriptionStatus2))
 
       private val result = controller.chooseApiSubscriptionsPage(appId)(loggedInRequest.withCSRFToken)
