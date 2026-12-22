@@ -38,6 +38,7 @@
 
 @pageHeading = @{ "Confirm which APIs you want to use" }
 @pageWarning = @{ "If you subscribe to APIs your software does not use, you will not get production credentials." }
+@pageInstruction = @{ "Only subscribe to APIs your software will use." }
 @pageParagraph = @{ "Your software will subscribe to APIs which access secure data and require authentication, these are:" }
 @displayableSectionId(apiSub: APISubscriptions) = @{subscriptions.indexOf(apiSub)+1}
 
@@ -55,23 +56,25 @@
       </div>
     }
     case sub :: Nil =>  {
-      <div class="govuk-warning-text">
-        <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
-        <strong class="govuk-warning-text__text">
-            <span class="govuk-warning-text__assistive">Warning</span>
-            @pageWarning
-        </strong>
-      </div>
       <p class="govuk-body">
         @pageParagraph
       </p>
       <ul class="govuk-list govuk-list--bullet">
-        @subscriptions.map { case apiSubscription =>
-          <li>@apiSubscription.apiHumanReadableAppName</li>
-        }
+        <li>@sub.apiHumanReadableAppName</li>
       </ul>
       @helper.form(action = uk.gov.hmrc.apiplatform.modules.uplift.controllers.routes.UpliftJourneyController.chooseApiSubscriptionsAction(applicationId), Symbol("class") -> "form") {
         @helper.CSRF.formField
+        @defining(IdFormatter.identifier(sub.apiContext, sub.subscriptions.head.apiVersion.versionNbr)) { apiLabel =>
+          <input id="@apiLabel-on" name="@apiLabel-subscribed" type="hidden" value="true">
+        }
+        <p class="govuk-body">@pageInstruction</p>
+        <div class="govuk-warning-text">
+          <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
+          <strong class="govuk-warning-text__text">
+              <span class="govuk-warning-text__assistive">Warning</span>
+              @pageWarning
+          </strong>
+        </div>
         <div class="govuk-button-group">
             @govukButton(Button(
               id = Some("submit"),
@@ -86,6 +89,7 @@
       @helper.form(action = uk.gov.hmrc.apiplatform.modules.uplift.controllers.routes.UpliftJourneyController.chooseApiSubscriptionsAction(applicationId), Symbol("class") -> "form") {
         @helper.CSRF.formField
         <div class="form-group @if(errorForm.errors("apiSubscriptions").nonEmpty){form-group-error}">
+          <p class="govuk-body">@pageInstruction</p>
           <div class="govuk-warning-text">
             <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
             <strong class="govuk-warning-text__text">
