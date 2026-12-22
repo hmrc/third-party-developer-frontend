@@ -43,7 +43,16 @@ object ControlledApiAccessController {
       tradingName: Option[String],
       sri: Option[String],
       organisationType: Option[String],
-      companiesHouse: Option[String]
+      companiesHouse: Option[String],
+      taxRef: Option[String],
+      address: Option[String],
+      functionality: Option[String],
+      users: Option[String],
+      contact: Option[String],
+      support: Option[String],
+      continuity: Option[String],
+      refusal: Option[String],
+      suspended: Option[String]
     )
 
   object ControlledApiAccessItsaForm {
@@ -57,8 +66,37 @@ object ControlledApiAccessController {
         "tradingName"      -> optional(text),
         "sri"              -> optional(text),
         "organisationType" -> optional(text),
-        "companiesHouse"   -> optional(text)
-      )(ControlledApiAccessItsaForm.apply)(s => Some(s.application, s.stage, s.ai, s.organisationName, s.tradingName, s.sri, s.organisationType, s.companiesHouse))
+        "companiesHouse"   -> optional(text),
+        "taxRef"           -> optional(text),
+        "address"          -> optional(text),
+        "functionality"    -> optional(text),
+        "users"            -> optional(text),
+        "contact"          -> optional(text),
+        "support"          -> optional(text),
+        "continuity"       -> optional(text),
+        "refusal"          -> optional(text),
+        "suspended"        -> optional(text)
+      )(ControlledApiAccessItsaForm.apply)(s =>
+        Some(
+          s.application,
+          s.stage,
+          s.ai,
+          s.organisationName,
+          s.tradingName,
+          s.sri,
+          s.organisationType,
+          s.companiesHouse,
+          s.taxRef,
+          s.address,
+          s.functionality,
+          s.users,
+          s.contact,
+          s.support,
+          s.continuity,
+          s.refusal,
+          s.suspended
+        )
+      )
     )
   }
 }
