@@ -36,6 +36,7 @@ import uk.gov.hmrc.thirdpartydeveloperfrontend.service.*
 object ControlledApiAccessController {
 
   case class ControlledApiAccessItsaForm(
+      application: String,
       stage: Option[String],
       ai: Option[String],
       organisationName: Option[String],
@@ -49,6 +50,7 @@ object ControlledApiAccessController {
 
     def form: Form[ControlledApiAccessItsaForm] = Form(
       mapping(
+        "application"      -> text,
         "stage"            -> optional(text),
         "ai"               -> optional(text),
         "organisationName" -> optional(text),
@@ -56,7 +58,7 @@ object ControlledApiAccessController {
         "sri"              -> optional(text),
         "organisationType" -> optional(text),
         "companiesHouse"   -> optional(text)
-      )(ControlledApiAccessItsaForm.apply)(s => Some(s.stage, s.ai, s.organisationName, s.tradingName, s.sri, s.organisationType, s.companiesHouse))
+      )(ControlledApiAccessItsaForm.apply)(s => Some(s.application, s.stage, s.ai, s.organisationName, s.tradingName, s.sri, s.organisationType, s.companiesHouse))
     )
   }
 }

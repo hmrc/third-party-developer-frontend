@@ -61,13 +61,29 @@
     @helper.form(action = routes.ControlledApiAccessController.itsaQuestionsAction()) {
         @helper.CSRF.formField
 
+        @errorSummaryForFormErrors(form.errors)
+
+        @govukRadios(Radios(
+            fieldset = Some(Fieldset(
+                legend = Some(Legend(
+                    content = Text("Please select the application that you want to subscribe this API to"),
+                    classes = "govuk-fieldset__legend--s"))
+            )),
+            errorMessage = form.errors("application").headOption.map(err => ErrorMessage(content = Text(messages(err.message)))),
+            name = "application",
+            attributes = Map("id" -> "application"),
+            items = apps.map(app => 
+                RadioItem(content = Text(app.name.toString()), value = Some(app.id.toString()))
+            )
+        ))
+
         @govukRadios(Radios(
             fieldset = Some(Fieldset(
                 legend = Some(Legend(
                     content = Text("What stage is your software development at?"),
                     classes = "govuk-fieldset__legend--s"))
             )),
-            errorMessage = form.errors.headOption.map(err => ErrorMessage(content = Text(messages(err.message)))),
+            errorMessage = form.errors("stage").headOption.map(err => ErrorMessage(content = Text(messages(err.message)))),
             name = "stage",
             attributes = Map("id" -> "stage"),
             items = Seq(
@@ -85,7 +101,7 @@
                     content = Text("Does your software use AI in a way that could affect a customer’s tax position?"),
                     classes = "govuk-fieldset__legend--s"))
             )),
-            errorMessage = form.errors.headOption.map(err => ErrorMessage(content = Text(messages(err.message)))),
+            errorMessage = form.errors("ai").headOption.map(err => ErrorMessage(content = Text(messages(err.message)))),
             name = "ai",
             attributes = Map("id" -> "ai"),
             items = Seq(
@@ -102,21 +118,21 @@
             id = "organisationName",
             name = "organisationName",
             label = Label(content = Text("Organisation name"), classes = "govuk-fieldset__legend--s"),
-            errorMessage = form.errors.headOption.map(err => ErrorMessage(content = Text(messages(err.message))))
+            errorMessage = form.errors("organisationName").headOption.map(err => ErrorMessage(content = Text(messages(err.message))))
         ))
 
         @govukInput(Input(
             id = "tradingName",
             name = "tradingName",
             label = Label(content = Text("Trading name"), classes = "govuk-fieldset__legend--s"),
-            errorMessage = form.errors.headOption.map(err => ErrorMessage(content = Text(messages(err.message))))
+            errorMessage = form.errors("tradingName").headOption.map(err => ErrorMessage(content = Text(messages(err.message))))
         ))
 
         @govukInput(Input(
             id = "sri",
             name = "sri",
             label = Label(content = Text("Senior Responsible Individual (SRI)"), classes = "govuk-fieldset__legend--s"),
-            errorMessage = form.errors.headOption.map(err => ErrorMessage(content = Text(messages(err.message))))
+            errorMessage = form.errors("sri").headOption.map(err => ErrorMessage(content = Text(messages(err.message))))
         ))
 
         @govukRadios(Radios(
@@ -125,7 +141,7 @@
                     content = Text("Organisation type"),
                     classes = "govuk-fieldset__legend--s"))
             )),
-            errorMessage = form.errors.headOption.map(err => ErrorMessage(content = Text(messages(err.message)))),
+            errorMessage = form.errors("organisationType").headOption.map(err => ErrorMessage(content = Text(messages(err.message)))),
             name = "organisationType",
             attributes = Map("id" -> "type"),
             items = Seq(
@@ -142,7 +158,7 @@
             id = "companiesHouse",
             name = "companiesHouse",
             label = Label(content = Text("Companies House registration reference"), classes = "govuk-fieldset__legend--s"),
-            errorMessage = form.errors.headOption.map(err => ErrorMessage(content = Text(messages(err.message))))
+            errorMessage = form.errors("companiesHouse").headOption.map(err => ErrorMessage(content = Text(messages(err.message))))
         ))
 
         @govukButton(Button(content = Text("Request access"), preventDoubleClick = Some(true), attributes = Map("id" -> "submit")))
