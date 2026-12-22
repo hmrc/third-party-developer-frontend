@@ -55,7 +55,7 @@
       <div class="govuk-inset-text">We can’t load your API subscriptions at the moment. 
       </div>
     }
-    case sub :: Nil =>  {
+    case sub :: Nil if sub.subscriptions.size == 1 =>  {
       <p class="govuk-body">
         @pageParagraph
       </p>
