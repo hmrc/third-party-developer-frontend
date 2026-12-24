@@ -36,7 +36,8 @@ import uk.gov.hmrc.apiplatform.modules.tpd.session.domain.models.UserSession
 import uk.gov.hmrc.apiplatform.modules.tpd.test.data.UserTestData
 import uk.gov.hmrc.apiplatform.modules.tpd.test.utils.LocalUserIdTracker
 import uk.gov.hmrc.thirdpartydeveloperfrontend.builder.SubscriptionsBuilder
-import uk.gov.hmrc.thirdpartydeveloperfrontend.connectors.{ApiPlatformDeskproConnector, ApmConnectorApplicationModule}
+import uk.gov.hmrc.thirdpartydeveloperfrontend.connectors.ServiceNowConnector.CredRequest
+import uk.gov.hmrc.thirdpartydeveloperfrontend.connectors.{ApiPlatformDeskproConnector, ApmConnectorApplicationModule, ServiceNowConnector}
 import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.apidefinitions.APISubscriptionStatus
 import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.connectors.CreateTicketRequest
 import uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.subscriptions.ApiSubscriptionFields
@@ -71,10 +72,19 @@ class RequestProductionCredentialsSpec extends AsyncHmrcSpec
     when(devInSession.displayedName).thenReturn(name)
 
     val mockApiPlatformDeskproConnector   = mock[ApiPlatformDeskproConnector]
+    val mockServiceNowConnector           = mock[ServiceNowConnector]
     val mockApmConnectorApplicationModule = mock[ApmConnectorApplicationModule]
 
     val underTest =
-      new RequestProductionCredentials(mockSubmissionsConnector, ApmConnectorCommandModuleMock.aMock, mockApmConnectorApplicationModule, mockApiPlatformDeskproConnector, clock)
+      new RequestProductionCredentials(
+        mockSubmissionsConnector,
+        ApmConnectorCommandModuleMock.aMock,
+        mockApmConnectorApplicationModule,
+        mockApiPlatformDeskproConnector,
+        mockServiceNowConnector,
+        RequestProductionCredentials.Config(Set(ServiceName("business-details-api"))),
+        clock
+      )
 
     val app            = standardApp.withCollaborators(email.asAdministratorCollaborator).withAccess(standardAccess.copy(sellResellOrDistribute = Some(resellNo)))
     val applicationId  = app.id
@@ -134,6 +144,25 @@ class RequestProductionCredentialsSpec extends AsyncHmrcSpec
       ticketCapture.value.sandboxApplicationId shouldBe Some(subordinateApp.id.toString)
       ticketCapture.value.supportReason shouldBe Some("Production Application Credential Request")
       ticketCapture.value.reasonKey shouldBe Some("prod-app-credentials")
+    }
+
+    "successfully create only a service now ticket if MTD ITSA subscription" in new Setup {
+      val appAfterCommand = app.withName(ApplicationName("New app name"))
+      ApmConnectorCommandModuleMock.Dispatch.thenReturnsSuccess(appAfterCommand)
+      when(mockSubmissionsConnector.fetchLatestSubmission(eqTo(applicationId))(using *)).thenReturn(successful(Some(submittedSubmission)))
+      when(mockApmConnectorApplicationModule.fetchLinkedSubordinateApplication(applicationId)).thenReturn(successful(Some(subordinateApp)))
+      when(mockApiPlatformDeskproConnector.createTicket(*, *)).thenReturn(successful(Some("ref")))
+      when(mockServiceNowConnector.createCredRequest(*)(using *)).thenReturn(successful(Some(200)))
+      val result          =
+        await(underTest.requestProductionCredentials(app, userSession, true, false, List(testAPISubscriptionStatus1.copy(serviceName = ServiceName("business-details-api")))))
+
+      result.isRight shouldBe true
+      result shouldBe Right(appAfterCommand)
+
+      val requestCapture = ArgCaptor[CredRequest]
+      verify(mockServiceNowConnector).createCredRequest(requestCapture.capture)(using *)
+      requestCapture.value.applicationId shouldBe app.id
+      verify(mockApiPlatformDeskproConnector, never).createTicket(*, *)
     }
 
     "successfully create a ticket if terms of use uplift and requester is responsible individual" in new Setup {

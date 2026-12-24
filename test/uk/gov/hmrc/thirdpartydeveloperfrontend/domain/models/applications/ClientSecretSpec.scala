@@ -16,8 +16,13 @@
 
 package uk.gov.hmrc.thirdpartydeveloperfrontend.domain.models.applications
 
+import java.util.UUID
+
+import uk.gov.hmrc.apiplatform.modules.apis.domain.models.ServiceName
 import uk.gov.hmrc.apiplatform.modules.applications.core.domain.models.ClientSecret
+import uk.gov.hmrc.apiplatform.modules.common.domain.models.{ApiContext, ApiVersionNbr, ApplicationId, LaxEmailAddress}
 import uk.gov.hmrc.apiplatform.modules.common.utils.{BaseJsonFormattersSpec, FixedClock}
+import uk.gov.hmrc.thirdpartydeveloperfrontend.connectors.ServiceNowConnector.{CredRequest, SNSubscriptions}
 
 class ClientSecretSpec extends BaseJsonFormattersSpec with FixedClock {
   val anId             = ClientSecret.Id.random

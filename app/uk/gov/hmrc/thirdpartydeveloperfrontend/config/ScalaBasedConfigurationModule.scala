@@ -24,6 +24,8 @@ import play.api.{Configuration, Environment}
 import uk.gov.hmrc.apiplatform.modules.applications.core.domain.models.ClientSecretsHashingConfig
 import uk.gov.hmrc.apiplatform.modules.submissions.config.ThirdPartyApplicationSubmissionsConnectorConfigProvider
 import uk.gov.hmrc.apiplatform.modules.submissions.connectors.ThirdPartyApplicationSubmissionsConnector
+import uk.gov.hmrc.apiplatform.modules.submissions.services.RequestProductionCredentials
+import uk.gov.hmrc.thirdpartydeveloperfrontend.connectors
 import uk.gov.hmrc.thirdpartydeveloperfrontend.connectors.*
 import uk.gov.hmrc.thirdpartydeveloperfrontend.helpers.FutureTimeoutSupportImpl
 
@@ -38,7 +40,9 @@ class ScalaBasedConfigurationModule extends Module {
       bind[FraudPreventionConfig].toProvider[FraudPreventionConfigProvider],
       bind[ThirdPartyApplicationSubmissionsConnector.Config].toProvider[ThirdPartyApplicationSubmissionsConnectorConfigProvider],
       bind[ApiPlatformDeskproConnector.Config].toProvider[ApiPlatformDeskproConnectorConfigProvider],
+      bind[ServiceNowConnector.Config].toProvider[ServiceNowConnectorConfigProvider],
       bind[ClientSecretsHashingConfig].toProvider[ClientSecretsHashingConfigProvider],
+      bind[RequestProductionCredentials.Config].toProvider[RequestProductionCredentialsConfigProvider],
       bind[ApmConnectorApiDefinitionModule].to[ApmConnector],
       bind[ApmConnectorSubscriptionFieldsModule].to[ApmConnector],
       bind[ApmConnectorApplicationModule].to[ApmConnector],
