@@ -33,12 +33,14 @@ import uk.gov.hmrc.apiplatform.modules.common.services.ApplicationLogger
 @Singleton
 class ServiceNowConnector @Inject (
     config: ServiceNowConnector.Config,
-    http: HttpClientV2
+    http: HttpClientV2,
+    metrics: ConnectorMetrics
   )(using ExecutionContext
   ) extends CommonResponseHandlers with ApplicationLogger {
   import ServiceNowConnector.*
+  val api = API("service-now")
 
-  private def getAuthToken()(using hc: HeaderCarrier): Future[Option[AuthResponse]] = {
+  private def getAuthToken()(using hc: HeaderCarrier): Future[Option[AuthResponse]] = metrics.record(api) {
     http.post(url"${config.serviceBaseUrl}/oauth_token.do")
       .withProxy
       .setHeader("content-type" -> "application/x-www-form-urlencoded")
@@ -51,7 +53,7 @@ class ServiceNowConnector @Inject (
       )).execute[Option[AuthResponse]] recover { case NonFatal(e) => None }
   }
 
-  def createCredRequest(credRequest: CredRequest)(using hc: HeaderCarrier): Future[Option[Int]] = {
+  def createCredRequest(credRequest: CredRequest)(using hc: HeaderCarrier): Future[Option[Int]] = metrics.record(api) {
     getAuthToken().flatMap {
       case Some(token) =>
         http.post(url"${config.serviceBaseUrl}/api/x_ukrc_esi/external_software_integration/CreateCase")
