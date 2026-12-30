@@ -144,18 +144,20 @@ class RequestProductionCredentials @Inject() (
                                                                     Some(extraInfo),
                                                                     subordinateApp.map(_.id.toString)
                                                                   )
-          snStatus                                             <- if (subscriptions.exists(sub => config.serviceNowServiceNames.contains(sub.serviceName))) serviceNowConnector.createCredRequest(CredRequest(
-                                                                    app.id,
-                                                                    app.name,
-                                                                    subordinateApp.map(_.id),
-                                                                    subscriptions.map(sub => SNSubscriptions(sub.serviceName, sub.apiVersion.versionNbr)),
-                                                                    requestedBy.developer.email,
-                                                                    requestedBy.developer.firstName,
-                                                                    requestedBy.developer.lastName,
-                                                                    requestedBy.developer.userId
-                                                                  ))
+          snStatus                                             <- if (subscriptions.filter(_.subscribed).exists(sub => config.serviceNowServiceNames.contains(sub.serviceName)))
+                                                                    serviceNowConnector.createCredRequest(CredRequest(
+                                                                      app.id,
+                                                                      app.name,
+                                                                      subordinateApp.map(_.id),
+                                                                      subscriptions.map(sub => SNSubscriptions(sub.serviceName, sub.apiVersion.versionNbr)),
+                                                                      requestedBy.developer.email,
+                                                                      requestedBy.developer.firstName,
+                                                                      requestedBy.developer.lastName,
+                                                                      requestedBy.developer.userId
+                                                                    ))
                                                                   else Future.successful(None)
-          ticketRef                                            <- if (subscriptions.exists(sub => !config.serviceNowServiceNames.contains(sub.serviceName))) apiPlatformDeskproConnector.createTicket(ticket, hc)
+          ticketRef                                            <- if (subscriptions.filter(_.subscribed).exists(sub => !config.serviceNowServiceNames.contains(sub.serviceName)))
+                                                                    apiPlatformDeskproConnector.createTicket(ticket, hc)
                                                                   else Future.successful(None)
         } yield ticketRef
       }
